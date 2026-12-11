@@ -15,7 +15,12 @@ from ..config import (
     get_settings,
     provider_has_credentials,
 )
-from ..models.schemas import RuntimeProviderRow, RuntimeSummaryResponse
+from ..models.schemas import (
+    LLMObservabilitySnapshot,
+    RuntimeProviderRow,
+    RuntimeSummaryResponse,
+)
+from ..services.llm_request_manager import get_llm_request_manager
 from ..services.usage_counters import read_counters
 
 router = APIRouter(tags=["API"])
@@ -62,6 +67,9 @@ def runtime_summary() -> RuntimeSummaryResponse:
         overall = "error"
     llm_ready_n = sum(1 for r in rows if r.llm_ready)
     total_pdf, total_chats = read_counters()
+    obs_snapshot = LLMObservabilitySnapshot.model_validate(
+        get_llm_request_manager().snapshot()
+    )
     return RuntimeSummaryResponse(
         status=overall,
         providers=len(rows),
@@ -77,4 +85,5 @@ def runtime_summary() -> RuntimeSummaryResponse:
         faiss_session_max_age_days=settings.faiss_session_max_age_days,
         total_pdf_uploads=total_pdf,
         total_chat_completions=total_chats,
+        llm_observability=obs_snapshot,
     )

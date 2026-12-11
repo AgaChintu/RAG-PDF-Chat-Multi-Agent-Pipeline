@@ -54,8 +54,12 @@ class ValidatorAgent(BaseAgent):
         Returns:
             Validated (possibly modified) answer
         """
-        answer = input_data
-        
+        answer = (input_data or "").strip() if isinstance(input_data, str) else ""
+        if not answer:
+            context["validation_passed"] = False
+            context["validation_issues"] = ["empty_answer"]
+            raise ValueError("Unable to generate a response right now. Answer content was empty.")
+
         # Lightweight post-checks only; we do not perform a second LLM pass here.
         validation_issues = []
         

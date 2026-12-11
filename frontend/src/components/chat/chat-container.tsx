@@ -32,6 +32,7 @@ import {
   Download,
   BookOpen,
   Radio,
+  Sparkles,
   StopCircle,
   History,
   HardDrive,
@@ -44,11 +45,22 @@ import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { PDFUpload } from "./pdf-upload";
 import { ChatMessage, TypingIndicator } from "./chat-message";
 import { ChatInput } from "./chat-input";
-import { ModelSelector } from "./model-selector";
+import { ModelSelector, type ModelCatalogPayload } from "./model-selector";
+import { ProviderSelector } from "./provider-selector";
 import { ModelInfoToggle } from "./model-info-toggle";
+import { PipelineSelector } from "./pipeline-selector";
+import { ComparisonView } from "./comparison-view";
 import { usePDFUpload } from "@/hooks/use-pdf-upload";
 import { useChat } from "@/hooks/use-chat";
-import { AI_MODELS, type AIModel, type ChatEntry } from "@/types";
+import {
+  AI_MODELS,
+  type AIModel,
+  type ChatEntry,
+  type LlmProviderId,
+  type ProviderSummaryInfo,
+  type RagPipelineId,
+  type VisualGenerationMode,
+} from "@/types";
 import {
   loadPreference,
   savePreference,
@@ -71,7 +83,7 @@ import {
 import { SESSION_INDEX_RETENTION_DAYS } from "@/lib/session-retention";
 import { cn } from "@/lib/utils";
 
-const DEFAULT_CHAT_MODEL_ID = "openai/gpt-oss-20b:free";
+const DEFAULT_CHAT_MODEL_ID = "openrouter/free";
 
 export function ChatContainer() {
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
@@ -79,35 +91,76 @@ export function ChatContainer() {
   const uploadSectionRef = React.useRef<HTMLDivElement>(null);
   const shouldAutoScrollRef = React.useRef(true);
 
-  // Persisted preferences (localStorage). Stale IDs (e.g. old paid OpenRouter
-  // defaults) fall back to the current free-tier default so /ask stays valid.
+  const [selectedProvider, setSelectedProvider] = React.useState<LlmProviderId>(
+    () => {
+      const saved = loadPreference<string>(
+        prefKeys.SELECTED_PROVIDER,
+        "openrouter",
+      );
+      return saved === "groq" ? "groq" : "openrouter";
+    },
+  );
+  const [providersMeta, setProvidersMeta] = React.useState<
+    ProviderSummaryInfo[] | undefined
+  >(undefined);
+  const [catalogModels, setCatalogModels] = React.useState<AIModel[]>(AI_MODELS);
+
+  // Persisted preferences (localStorage). Stale IDs or cross-provider IDs fall back
+  // to the selected provider's default model so /ask never sends a mismatched slug.
   const [selectedModel, setSelectedModel] = React.useState(() => {
+    const prov =
+      loadPreference<string>(prefKeys.SELECTED_PROVIDER, "openrouter") ===
+      "groq"
+        ? "groq"
+        : "openrouter";
     const id = loadPreference<string>(
       prefKeys.SELECTED_MODEL,
       DEFAULT_CHAT_MODEL_ID,
     );
-    return AI_MODELS.some((m) => m.id === id) ? id : DEFAULT_CHAT_MODEL_ID;
+    const matching = AI_MODELS.find((m) => m.id === id && m.provider === prov);
+    if (matching) return matching.id;
+    const provDefault =
+      AI_MODELS.find((m) => m.provider === prov && m.isDefault) ??
+      AI_MODELS.find((m) => m.provider === prov);
+    return provDefault?.id ?? DEFAULT_CHAT_MODEL_ID;
   });
   const [modelMeta, setModelMeta] = React.useState(() => {
+    const prov =
+      loadPreference<string>(prefKeys.SELECTED_PROVIDER, "openrouter") ===
+      "groq"
+        ? "groq"
+        : "openrouter";
     const id = loadPreference<string>(
       prefKeys.SELECTED_MODEL,
       DEFAULT_CHAT_MODEL_ID,
     );
-    const resolved = AI_MODELS.some((m) => m.id === id)
-      ? id
-      : DEFAULT_CHAT_MODEL_ID;
     const m =
-      AI_MODELS.find((x) => x.id === resolved) ??
-      AI_MODELS.find((x) => x.isDefault) ??
+      AI_MODELS.find((x) => x.id === id && x.provider === prov) ??
+      AI_MODELS.find((x) => x.provider === prov && x.isDefault) ??
+      AI_MODELS.find((x) => x.provider === prov) ??
       AI_MODELS[0];
     return { name: m.name, provider: m.provider };
   });
   const [includeSources, setIncludeSources] = React.useState(() =>
     loadPreference<boolean>(prefKeys.INCLUDE_SOURCES, false),
   );
+  const [selectedPipeline, setSelectedPipeline] = React.useState<RagPipelineId>(
+    () => {
+      const saved = loadPreference<string>(
+        prefKeys.SELECTED_PIPELINE,
+        "existing",
+      );
+      return saved === "intelligent" ? "intelligent" : "existing";
+    },
+  );
+  const [compareMode, setCompareMode] = React.useState(false);
   const [useStreaming, setUseStreaming] = React.useState(() =>
     loadPreference<boolean>(prefKeys.STREAMING_ENABLED, true),
   );
+  const [visualMode, setVisualMode] = React.useState<VisualGenerationMode>(() => {
+    const saved = loadPreference<string>(prefKeys.VISUAL_MODE, "auto");
+    return saved === "always" || saved === "off" ? saved : "auto";
+  });
   const [showBanner, setShowBanner] = React.useState(
     () => !loadPreference<boolean>(prefKeys.DISMISSED_LOCAL_BANNER, false),
   );
@@ -151,8 +204,14 @@ export function ChatContainer() {
     isLoading,
     error: chatError,
     streamingAnswer,
+    pipelineStatus,
+    lastFailedRequest,
     sendMessage,
     sendMessageStreaming,
+    sendComparison,
+    retryVisualGeneration,
+    retryingVisualIds,
+    retryLastRequest,
     clearHistory,
     cancelStream,
     setChatHistory,
@@ -160,9 +219,18 @@ export function ChatContainer() {
 
   // -- Persist preferences on change --
   React.useEffect(() => {
+    savePreference(prefKeys.VISUAL_MODE, visualMode);
+  }, [visualMode]);
+  React.useEffect(() => {
+    savePreference(prefKeys.SELECTED_PROVIDER, selectedProvider);
+  }, [selectedProvider]);
+  React.useEffect(() => {
     // Keep user model preference sticky between refreshes.
     savePreference(prefKeys.SELECTED_MODEL, selectedModel);
   }, [selectedModel]);
+  React.useEffect(() => {
+    savePreference(prefKeys.SELECTED_PIPELINE, selectedPipeline);
+  }, [selectedPipeline]);
   React.useEffect(() => {
     // Source toggle is treated as UX preference, not part of server account state.
     savePreference(prefKeys.INCLUDE_SOURCES, includeSources);
@@ -252,11 +320,13 @@ export function ChatContainer() {
         appToast.chatError(chatError);
       } else if (chatHistory.length > chatLenWhenRequestStarted.current) {
         const last = chatHistory[chatHistory.length - 1];
-        const preview =
-          last.question.length > 72
-            ? `${last.question.slice(0, 72)}…`
-            : last.question;
-        appToast.replyReady(preview, last.modelUsed);
+        if (last.status !== "interrupted" && last.answer.trim().length > 0) {
+          const preview =
+            last.question.length > 72
+              ? `${last.question.slice(0, 72)}…`
+              : last.question;
+          appToast.replyReady(preview, last.modelUsed);
+        }
       } else {
         appToast.generationStopped();
       }
@@ -280,10 +350,92 @@ export function ChatContainer() {
     shouldAutoScrollRef.current = distanceFromBottom < 80;
   }, []);
 
+  const pickDefaultModelForProvider = React.useCallback(
+    (prov: LlmProviderId, modelsList: AIModel[], providersList?: ProviderSummaryInfo[]) => {
+      const provModels = modelsList.filter((m) => m.provider === prov);
+      const provDefaultId = providersList?.find((p) => p.id === prov)?.default_model;
+      return (
+        (provDefaultId ? provModels.find((m) => m.id === provDefaultId) : undefined) ??
+        provModels.find((m) => m.isDefault) ??
+        provModels[0] ??
+        AI_MODELS.find((m) => m.provider === prov) ??
+        AI_MODELS[0]
+      );
+    },
+    [],
+  );
+
+  const handleProviderChange = React.useCallback(
+    (nextProvider: LlmProviderId) => {
+      setSelectedProvider(nextProvider);
+      const nextModel = pickDefaultModelForProvider(
+        nextProvider,
+        catalogModels,
+        providersMeta,
+      );
+      setSelectedModel(nextModel.id);
+      setModelMeta({ name: nextModel.name, provider: nextModel.provider });
+    },
+    [catalogModels, providersMeta, pickDefaultModelForProvider],
+  );
+
+  const handleCatalogLoaded = React.useCallback(
+    (catalog: ModelCatalogPayload) => {
+      setCatalogModels(catalog.models);
+      if (catalog.providers) {
+        setProvidersMeta(catalog.providers);
+      }
+      let activeProv: LlmProviderId = selectedProvider;
+      try {
+        if (
+          typeof window !== "undefined" &&
+          window.localStorage.getItem(prefKeys.SELECTED_PROVIDER) === null &&
+          (catalog.defaultProvider === "groq" || catalog.defaultProvider === "openrouter")
+        ) {
+          activeProv = catalog.defaultProvider;
+          setSelectedProvider(activeProv);
+        }
+      } catch {
+        /* ignore storage errors */
+      }
+      const hasValidSelected = catalog.models.some(
+        (m) => m.id === selectedModel && m.provider === activeProv,
+      );
+      if (!hasValidSelected) {
+        const fallbackModel = pickDefaultModelForProvider(
+          activeProv,
+          catalog.models,
+          catalog.providers,
+        );
+        setSelectedModel(fallbackModel.id);
+        setModelMeta({ name: fallbackModel.name, provider: fallbackModel.provider });
+      }
+    },
+    [selectedProvider, selectedModel, pickDefaultModelForProvider],
+  );
+
+  const handleCompare = React.useCallback(
+    (message: string) => {
+      if (isLoading) return;
+      shouldAutoScrollRef.current = true;
+      const scroller = messagesScrollRef.current;
+      if (scroller) {
+        scroller.scrollTo({ top: scroller.scrollHeight, behavior: "auto" });
+      }
+      sendComparison(message, selectedModel, true, selectedProvider, visualMode);
+    },
+    [isLoading, sendComparison, selectedModel, selectedProvider, visualMode],
+  );
+
   const handleSend = React.useCallback(
     (message: string) => {
       // Block overlapping turns (e.g. suggestion chips while a stream is active).
       if (isLoading) return;
+
+      if (compareMode) {
+        handleCompare(message);
+        return;
+      }
 
       // When a new turn starts, pin viewport to latest conversation updates.
       shouldAutoScrollRef.current = true;
@@ -291,19 +443,38 @@ export function ChatContainer() {
       if (scroller) {
         scroller.scrollTo({ top: scroller.scrollHeight, behavior: "auto" });
       }
-      // UI switch controls transport only; backend reasoning pipeline remains identical.
+      // Route to selected backend pipeline + provider (strictly OpenRouter or Groq).
       if (useStreaming) {
-        sendMessageStreaming(message, selectedModel, includeSources);
+        sendMessageStreaming(
+          message,
+          selectedModel,
+          includeSources,
+          selectedPipeline,
+          selectedProvider,
+          visualMode,
+        );
       } else {
-        sendMessage(message, selectedModel, includeSources);
+        sendMessage(
+          message,
+          selectedModel,
+          includeSources,
+          selectedPipeline,
+          selectedProvider,
+          visualMode,
+        );
       }
     },
     [
       isLoading,
+      compareMode,
+      handleCompare,
       sendMessage,
       sendMessageStreaming,
       selectedModel,
+      selectedProvider,
+      visualMode,
       includeSources,
+      selectedPipeline,
       useStreaming,
     ],
   );
@@ -314,6 +485,7 @@ export function ChatContainer() {
     const lines = chatHistory.flatMap((e: ChatEntry) => [
       `Q: ${e.question}`,
       `A: ${e.answer}`,
+      e.providerUsed ? `Provider: ${e.providerUsed}` : "",
       e.modelUsed ? `Model: ${e.modelUsed}` : "",
       e.sources?.length ? `Sources: ${e.sources.join(", ")}` : "",
       "---",
@@ -598,8 +770,55 @@ export function ChatContainer() {
               </TooltipContent>
             </Tooltip>
 
+            {/* AI Visual Generation toggle (auto / always / off) */}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => {
+                    setVisualMode((prev) =>
+                      prev === "auto" ? "always" : prev === "always" ? "off" : "auto",
+                    );
+                  }}
+                  className={cn(
+                    "flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs border transition-all",
+                    visualMode === "off"
+                      ? "bg-white/5 border-white/10 text-white/75 hover:bg-white/10"
+                      : visualMode === "always"
+                        ? "bg-cyan-500/20 border-cyan-400/50 text-cyan-200"
+                        : "bg-cyan-500/15 border-cyan-400/35 text-cyan-300",
+                    isLoading && "opacity-50 cursor-not-allowed",
+                  )}
+                  aria-label={`AI visual generation mode: ${visualMode}`}
+                >
+                  <Sparkles className="w-3 h-3" aria-hidden />
+                  <span className="hidden sm:inline">
+                    Visuals: {visualMode.charAt(0).toUpperCase() + visualMode.slice(1)}
+                  </span>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="center" className="max-w-[19rem]">
+                <p className="font-medium text-white">AI Visual Generation ({visualMode})</p>
+                <p className="mt-1 text-[11px] text-white/80 leading-snug">
+                  Generates an infographic, diagram, or accurate data chart derived
+                  directly from the final RAG answer using Cloudflare FLUX.1 Schnell.
+                  Click to cycle: Auto → Always → Off.
+                </p>
+              </TooltipContent>
+            </Tooltip>
+
+            <ProviderSelector
+              value={selectedProvider}
+              providers={providersMeta}
+              onChange={handleProviderChange}
+              disabled={isLoading}
+            />
+
             <ModelSelector
               value={selectedModel}
+              selectedProvider={selectedProvider}
+              onCatalogLoaded={handleCatalogLoaded}
               onChange={(model: AIModel) => {
                 setSelectedModel(model.id);
                 setModelMeta({ name: model.name, provider: model.provider });
@@ -753,6 +972,28 @@ export function ChatContainer() {
         </ScrollReveal>
       </div>
 
+      {/* Pipeline Selector (Existing RAG vs Intelligent RAG vs Compare) */}
+      <PipelineSelector
+        value={selectedPipeline}
+        onChange={setSelectedPipeline}
+        compareMode={compareMode}
+        onToggleCompareMode={() => setCompareMode((p) => !p)}
+        disabled={isLoading}
+      />
+
+      {(() => {
+        const activeProv = providersMeta?.find((p) => p.id === selectedProvider);
+        if (!activeProv || activeProv.configured) return null;
+        return (
+          <div className="mb-3 rounded-xl border border-amber-400/35 bg-amber-950/35 px-3.5 py-2 text-xs text-amber-200">
+            <span className="font-semibold">{activeProv.label}</span> is currently selected,
+            but its API key is not configured in <code className="text-amber-100">backend/.env</code>.
+            Requests using {activeProv.label} will return a configuration error until its API key is set,
+            or switch providers above.
+          </div>
+        );
+      })()}
+
       {/* Chat Messages Area */}
       <div className="w-full min-w-0 min-h-0">
         <GlassCard
@@ -852,22 +1093,54 @@ export function ChatContainer() {
             ) : (
               chatHistory.map((entry: ChatEntry, index: number) => (
                 <React.Fragment key={getChatEntryReactKey(entry, index)}>
-                  {/* Render as user/assistant pair for each historical turn */}
+                  {/* Render as user/assistant pair (or side-by-side comparison) */}
                   <ChatMessage
                     role="user"
                     content={entry.question}
                     timestamp={entry.timestamp}
                     index={index * 2}
                   />
-                  <ChatMessage
-                    role="assistant"
-                    content={entry.answer}
-                    timestamp={entry.timestamp}
-                    index={index * 2 + 1}
-                    isLatest={index === chatHistory.length - 1 && !isLoading}
-                    sources={entry.sources}
-                    modelUsed={entry.modelUsed}
-                  />
+                  {entry.comparison ? (
+                    <ComparisonView
+                      comparison={entry.comparison}
+                      onRetryVisual={(p) =>
+                        void retryVisualGeneration({ ...p, mode: visualMode })
+                      }
+                      retryingVisualIds={retryingVisualIds}
+                    />
+                  ) : (
+                    <ChatMessage
+                      role="assistant"
+                      content={entry.answer}
+                      timestamp={entry.timestamp}
+                      index={index * 2 + 1}
+                      isLatest={index === chatHistory.length - 1 && !isLoading}
+                      sources={entry.sources}
+                      modelUsed={entry.modelUsed}
+                      providerUsed={entry.providerUsed}
+                      fallbackUsed={entry.fallbackUsed}
+                      fallbackReason={entry.fallbackReason}
+                      pipelineUsed={entry.pipelineUsed}
+                      intelligentTrace={entry.intelligentTrace}
+                      visual={entry.visual}
+                      retryingVisual={Boolean(
+                        entry.requestId && retryingVisualIds[entry.requestId],
+                      )}
+                      onRetryVisual={
+                        entry.requestId
+                          ? () =>
+                              void retryVisualGeneration({
+                                requestId: entry.requestId!,
+                                pipeline: entry.pipelineUsed ?? "existing",
+                                finalAnswer: entry.answer,
+                                citations: entry.sources,
+                                mode: visualMode,
+                              })
+                          : undefined
+                      }
+                      status={entry.status}
+                    />
+                  )}
                 </React.Fragment>
               ))
             )}
@@ -876,17 +1149,32 @@ export function ChatContainer() {
               <TypingIndicator
                 key="streaming-indicator"
                 streamingText={streamingAnswer}
+                statusText={pipelineStatus}
               />
             )}
 
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Chat error display */}
+          {/* Chat error display with one-click retry */}
           {chatError && (
             <div className="px-2 sm:px-6 pb-3">
-              <div className="rounded-xl bg-rose-950/40 border border-rose-500/25 px-3 py-2.5 text-rose-100/90 text-xs sm:text-sm leading-relaxed max-h-36 overflow-y-auto scrollbar-hide">
-                {chatError}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-rose-950/40 border border-rose-500/25 px-3 py-2.5 text-rose-100/90 text-xs sm:text-sm leading-relaxed">
+                <span className="min-w-0 flex-1 max-h-36 overflow-y-auto scrollbar-hide">
+                  {chatError}
+                </span>
+                {lastFailedRequest && !isLoading && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={retryLastRequest}
+                    className="h-7 shrink-0 border-rose-400/40 bg-rose-500/20 px-2.5 text-xs text-rose-100 hover:bg-rose-500/30"
+                    icon={<RotateCcw className="h-3 w-3" />}
+                  >
+                    Retry
+                  </Button>
+                )}
               </div>
             </div>
           )}
@@ -894,7 +1182,7 @@ export function ChatContainer() {
           {/* Input area — hidden when viewing a restored session with no PDF loaded */}
           {isLoaded && (
             <div className="w-full min-w-0 p-4 sm:p-6 border-t border-white/10">
-              {isLoading && useStreaming ? (
+              {isLoading && useStreaming && !compareMode ? (
                 <div className="flex w-full justify-center">
                   <Button
                     variant="destructive"
@@ -908,8 +1196,16 @@ export function ChatContainer() {
               ) : (
                 <ChatInput
                   onSend={handleSend}
+                  onCompare={handleCompare}
                   disabled={!isLoaded}
                   isLoading={isLoading}
+                  placeholder={
+                    compareMode
+                      ? "Ask a question to compare Existing RAG vs Intelligent RAG side-by-side..."
+                      : selectedPipeline === "intelligent"
+                        ? "Ask a question using Intelligent RAG (query planning + multi-query retrieval)..."
+                        : "Ask a question about the PDF..."
+                  }
                 />
               )}
             </div>

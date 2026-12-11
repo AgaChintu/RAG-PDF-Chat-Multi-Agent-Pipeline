@@ -1,4 +1,4 @@
-# Free-Tier AI & Dev-Infra Provider Reference + Multi-Provider Fallback Strategy
+x   xx    # Free-Tier AI & Dev-Infra Provider Reference + Multi-Provider Fallback Strategy
 
 > **Last verified: 2026-08-08** (web-search + OpenRouter `/api/v1/models` + Groq/Gemini docs on this date). Free tiers change frequently — providers add credit-card requirements, cut rate limits, or deprecate models with little notice. Treat every row below as "true as of last verification," not a permanent guarantee. Re-check a provider's own pricing/docs page before depending on it in production.
 >

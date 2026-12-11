@@ -12,8 +12,15 @@
  */
 
 import * as React from "react";
-import { User, Bot, Copy, Check, FileText, Cpu } from "lucide-react";
+import { User, Bot, Copy, Check, FileText, Cpu, BrainCircuit, Zap } from "lucide-react";
 import { cn, formatRelativeTime } from "@/lib/utils";
+import type {
+  IntelligentPipelineTrace,
+  RagPipelineId,
+  VisualResult,
+} from "@/types";
+import { IntelligentDetailsPanel } from "./intelligent-details-panel";
+import { VisualRepresentation } from "./visual-representation";
 
 /** Soft halo (not edge lines): dark forest green, diffuse box-shadow */
 const assistantBubbleGlowClass =
@@ -27,6 +34,15 @@ export interface ChatMessageProps {
   index?: number;
   sources?: string[];
   modelUsed?: string;
+  providerUsed?: string;
+  fallbackUsed?: boolean;
+  fallbackReason?: string;
+  pipelineUsed?: RagPipelineId;
+  intelligentTrace?: IntelligentPipelineTrace;
+  visual?: VisualResult | null;
+  onRetryVisual?: () => void;
+  retryingVisual?: boolean;
+  status?: "completed" | "interrupted";
 }
 
 export function ChatMessage({
@@ -37,6 +53,15 @@ export function ChatMessage({
   index: _index = 0,
   sources,
   modelUsed,
+  providerUsed,
+  fallbackUsed = false,
+  fallbackReason,
+  pipelineUsed,
+  intelligentTrace,
+  visual,
+  onRetryVisual,
+  retryingVisual = false,
+  status = "completed",
 }: ChatMessageProps) {
   const [copied, setCopied] = React.useState(false);
   const [sourcesOpen, setSourcesOpen] = React.useState(false);
@@ -100,12 +125,21 @@ export function ChatMessage({
             "px-4 py-3 rounded-3xl",
             isUser
               ? "message-user rounded-br-sm drop-shadow-[0_10px_32px_rgba(56,189,248,0.55)]"
-              : "message-assistant rounded-bl-sm shadow-[0_8px_36px_-4px_rgba(16,185,129,0.5),0_0_32px_-8px_rgba(16,185,129,0.35)]",
+              : status === "interrupted"
+                ? "message-assistant rounded-bl-sm border border-amber-400/40"
+                : "message-assistant rounded-bl-sm shadow-[0_8px_36px_-4px_rgba(16,185,129,0.5),0_0_32px_-8px_rgba(16,185,129,0.35)]",
           )}
         >
           <p className="text-sm sm:text-base whitespace-pre-wrap break-words">
-            {content}
+            {content.trim().length > 0
+              ? content
+              : "Unable to display response content for this turn."}
           </p>
+          {!isUser && status === "interrupted" && (
+            <p className="mt-2 text-xs font-medium text-amber-300">
+              Generation interrupted before completion. Please retry for a full answer.
+            </p>
+          )}
         </div>
 
         {/* Source citations collapsible */}
@@ -134,6 +168,20 @@ export function ChatMessage({
           </div>
         )}
 
+        {/* Intelligent RAG structured details panel */}
+        {!isUser && intelligentTrace && (
+          <IntelligentDetailsPanel trace={intelligentTrace} />
+        )}
+
+        {/* Downstream AI Visual Representation */}
+        {!isUser && visual && (
+          <VisualRepresentation
+            visual={visual}
+            onRetry={onRetryVisual}
+            retrying={retryingVisual}
+          />
+        )}
+
         {/* Footer with timestamp, model badge, and copy button */}
         {/* Model badge uses response metadata to expose backend fallback decisions. */}
         <div
@@ -148,10 +196,50 @@ export function ChatMessage({
             </span>
           )}
 
+          {!isUser && pipelineUsed && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 text-[10px] rounded-full px-2 py-0.5",
+                pipelineUsed === "intelligent"
+                  ? "bg-purple-500/20 text-purple-200 border border-purple-400/30"
+                  : "bg-emerald-500/15 text-emerald-200 border border-emerald-400/25",
+              )}
+            >
+              {pipelineUsed === "intelligent" ? (
+                <BrainCircuit className="w-2.5 h-2.5" />
+              ) : (
+                <Zap className="w-2.5 h-2.5" />
+              )}
+              {pipelineUsed === "intelligent" ? "Intelligent RAG" : "Existing RAG"}
+            </span>
+          )}
+
+          {!isUser && providerUsed && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 text-[10px] rounded-full px-2 py-0.5 border",
+                providerUsed === "groq"
+                  ? "bg-orange-500/15 text-orange-200 border-orange-400/30"
+                  : "bg-blue-500/15 text-blue-200 border-blue-400/30",
+              )}
+            >
+              {providerUsed === "groq" ? "Groq" : providerUsed === "openrouter" ? "OpenRouter" : providerUsed}
+            </span>
+          )}
+
           {!isUser && modelUsed && (
             <span className="inline-flex items-center gap-1 text-[10px] text-slate-300 bg-white/5 rounded-full px-2 py-0.5">
               <Cpu className="w-2.5 h-2.5" />
               {modelUsed.split("/").pop()}
+            </span>
+          )}
+
+          {!isUser && fallbackUsed && (
+            <span
+              className="inline-flex items-center gap-1 text-[10px] text-amber-200 bg-amber-500/15 border border-amber-400/30 rounded-full px-2 py-0.5"
+              title={fallbackReason || "Fallback model used"}
+            >
+              Fallback
             </span>
           )}
 
@@ -182,8 +270,8 @@ export function ChatMessage({
  */
 export const TypingIndicator = React.forwardRef<
   HTMLDivElement,
-  { streamingText?: string | null }
->(function TypingIndicator({ streamingText }, ref) {
+  { streamingText?: string | null; statusText?: string | null }
+>(function TypingIndicator({ streamingText, statusText }, ref) {
   // One stable <p> subtree: dots until first token, then text + CSS cursor.
   const hasTokens =
     streamingText != null && streamingText.length > 0;
@@ -200,6 +288,9 @@ export const TypingIndicator = React.forwardRef<
           assistantBubbleGlowClass,
         )}
       >
+        {!hasTokens && statusText && (
+          <p className="mb-1.5 text-xs text-purple-200/90">{statusText}</p>
+        )}
         <p className="text-sm sm:text-base whitespace-pre-wrap break-words min-h-[1.25rem]">
           {hasTokens ? streamingText : null}
           {!hasTokens && (

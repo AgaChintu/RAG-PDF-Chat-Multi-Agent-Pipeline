@@ -2,7 +2,7 @@ import os
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, SecretStr
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
@@ -67,11 +67,13 @@ def load_and_process_pdf(pdf_path: str):
     )
     chunks = text_splitter.split_documents(documents)
     
+    api_key = SecretStr(OPENROUTER_API_KEY) if OPENROUTER_API_KEY else None
+
     # Create embeddings and vector store (using OpenRouter)
     embeddings = OpenAIEmbeddings(
         base_url=OPENROUTER_API_BASE,
         model="openai/text-embedding-3-small",
-        api_key=OPENROUTER_API_KEY,
+        api_key=api_key,
     )
     vectorstore = FAISS.from_documents(chunks, embeddings)
     
@@ -80,7 +82,7 @@ def load_and_process_pdf(pdf_path: str):
         temperature=0,
         model="openai/gpt-oss-20b:free",
         base_url=OPENROUTER_API_BASE,
-        api_key=OPENROUTER_API_KEY,
+        api_key=api_key,
     )
     
     # Create a RAG prompt template
@@ -121,7 +123,7 @@ def get_status():
 @app.post("/upload")
 async def upload_pdf(file: UploadFile = File(...)):
     """Upload and process a PDF file."""
-    if not file.filename.endswith('.pdf'):
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are allowed")
     
     try:

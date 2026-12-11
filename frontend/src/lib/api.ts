@@ -12,13 +12,23 @@
 
 import { API_ENDPOINTS, joinApiUrl } from "./constants";
 import { getChatApiSessionId, isValidChatApiSessionId } from "./chat-session";
+import {
+  consumeSseStream,
+  type StreamCallbacks,
+  type StreamErrorMeta,
+} from "./sse-parser";
 import type {
   AskQuestionRequest,
   AskQuestionResponse,
+  CompareResponse,
+  LlmProviderId,
+  RagPipelineId,
   UploadResponse,
   StatusResponse,
   APIError,
   RuntimeSummary,
+  VisualGenerationMode,
+  VisualResult,
 } from "@/types";
 
 /**
@@ -75,13 +85,28 @@ async function fetchWithErrorHandling<T>(
     const response = await fetch(url, withSessionHeaders(options));
 
     if (!response.ok) {
-      const errorData: APIError = await response.json().catch(() => ({
+      const errorData: APIError & {
+        error_category?: string;
+        failed_providers?: string[];
+        retry_after_seconds?: number | null;
+      } = await response.json().catch(() => ({
         detail: `HTTP error ${response.status}`,
       }));
-      throw new ApiError(errorData.detail, response.status, errorData.detail);
+      const provTag =
+        errorData.failed_providers && errorData.failed_providers.length > 0
+          ? `[${errorData.failed_providers.join(", ")} · HTTP ${response.status}] `
+          : response.status >= 400
+            ? `[HTTP ${response.status}] `
+            : "";
+      throw new ApiError(
+        `${provTag}${errorData.detail}`,
+        response.status,
+        errorData.error_category || errorData.detail,
+      );
     }
 
-    return await response.json();
+    const data = (await response.json()) as T;
+    return data;
   } catch (error) {
     if (error instanceof ApiError) {
       throw error;
@@ -98,16 +123,7 @@ async function fetchWithErrorHandling<T>(
 // SSE streaming helpers
 // ---------------------------------------------------------------------------
 
-export interface StreamCallbacks {
-  onToken: (text: string) => void;
-  onDone: (meta: {
-    model_used?: string;
-    processing_time?: number;
-    sources?: string[];
-  }) => void;
-  onError: (message: string) => void;
-  onStatus?: (stage: string, message: string) => void;
-}
+export type { StreamCallbacks, StreamErrorMeta };
 
 /**
  * Open an SSE connection to the streaming /ask endpoint and dispatch
@@ -134,56 +150,35 @@ export function streamQuestion(
       );
 
       if (!response.ok || !response.body) {
-        const err = await response.json().catch(() => ({ detail: "Stream failed" }));
-        callbacks.onError(err.detail ?? "Stream failed");
+        const err = await response.json().catch(() => ({
+          detail: "Unable to generate a response right now. Please try again.",
+        }));
+        callbacks.onError(
+          err.detail ??
+            "Unable to generate a response right now. Please try again.",
+          {
+            partial_received: false,
+            error_category: err.error_category || "http_error",
+            failed_providers: Array.isArray(err.failed_providers)
+              ? err.failed_providers
+              : undefined,
+            retry_after_seconds: err.retry_after_seconds,
+          },
+        );
         return;
       }
 
-      // Read low-level stream chunks and parse SSE lines manually so we can
-      // support custom events (status/token/done/error) in one place.
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? "";
-
-        let eventName = "";
-        for (const line of lines) {
-          if (line.startsWith("event: ")) {
-            eventName = line.slice(7).trim();
-          } else if (line.startsWith("data: ")) {
-            const raw = line.slice(6);
-            try {
-              const data = JSON.parse(raw);
-              switch (eventName) {
-                case "token":
-                  callbacks.onToken(data.content ?? "");
-                  break;
-                case "done":
-                  callbacks.onDone(data);
-                  break;
-                case "error":
-                  callbacks.onError(data.message ?? "Unknown error");
-                  break;
-                case "status":
-                  callbacks.onStatus?.(data.stage, data.message);
-                  break;
-              }
-            } catch {
-              /* skip malformed JSON */
-            }
-          }
-        }
-      }
+      await consumeSseStream(response.body, callbacks, controller.signal);
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
-        callbacks.onError((err as Error).message ?? "Stream failed");
+        callbacks.onError(
+          (err as Error).message ||
+            "Unable to generate a response right now. Please try again.",
+          {
+            partial_received: false,
+            error_category: "network_error",
+          },
+        );
       }
     }
   })();
@@ -229,17 +224,80 @@ export const api = {
     question: string,
     model?: string,
     includeSources?: boolean,
+    pipeline?: RagPipelineId,
+    provider?: LlmProviderId,
+    visualMode?: VisualGenerationMode,
   ): Promise<AskQuestionResponse> {
     const requestBody: AskQuestionRequest = { question };
     if (model) requestBody.model = model;
+    if (provider) requestBody.provider = provider;
     if (includeSources) requestBody.include_sources = true;
+    if (pipeline) requestBody.pipeline = pipeline;
+    if (visualMode) requestBody.visual_mode = visualMode;
 
-    return fetchWithErrorHandling<AskQuestionResponse>(
+    const res = await fetchWithErrorHandling<AskQuestionResponse>(
       joinApiUrl(API_ENDPOINTS.ASK),
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestBody),
+      },
+    );
+    if (typeof res.answer !== "string" || res.answer.trim().length === 0) {
+      throw new ApiError(
+        "Unable to generate a response right now. Please try again.",
+        502,
+        "empty_response",
+      );
+    }
+    return res;
+  },
+
+  /**
+   * Run both Existing RAG and Intelligent RAG independently on the same input.
+   */
+  async comparePipelines(
+    question: string,
+    model?: string,
+    includeSources = true,
+    provider?: LlmProviderId,
+    visualMode?: VisualGenerationMode,
+  ): Promise<CompareResponse> {
+    const requestBody: AskQuestionRequest = { question, include_sources: includeSources };
+    if (model) requestBody.model = model;
+    if (provider) requestBody.provider = provider;
+    if (visualMode) requestBody.visual_mode = visualMode;
+
+    return fetchWithErrorHandling<CompareResponse>(
+      joinApiUrl(API_ENDPOINTS.COMPARE),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(requestBody),
+      },
+    );
+  },
+
+  async getVisualStatus(requestId: string): Promise<VisualResult> {
+    return fetchWithErrorHandling<VisualResult>(
+      joinApiUrl(`${API_ENDPOINTS.VISUALS_STATUS}/${encodeURIComponent(requestId)}`),
+    );
+  },
+
+  async generateVisual(params: {
+    request_id: string;
+    pipeline: RagPipelineId;
+    final_answer: string;
+    citations?: string[];
+    mode?: VisualGenerationMode;
+    force?: boolean;
+  }): Promise<VisualResult> {
+    return fetchWithErrorHandling<VisualResult>(
+      joinApiUrl(API_ENDPOINTS.VISUALS_GENERATE),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(params),
       },
     );
   },

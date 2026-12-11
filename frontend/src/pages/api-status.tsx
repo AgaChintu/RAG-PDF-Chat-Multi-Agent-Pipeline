@@ -25,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { fetchRuntimeSummary } from "@/lib/api";
 import { API_BASE_URL, joinApiUrl } from "@/lib/constants";
-import type { RuntimeSummary } from "@/types";
+import type { PipelineObservabilityStats, RuntimeSummary } from "@/types";
 import { cn } from "@/lib/utils";
 
 const apiStaggerRoot = {
@@ -128,6 +128,78 @@ function providerBadgeVariant(
   if (s === "partial") return "warning";
   if (s === "unavailable") return "destructive";
   return "secondary";
+}
+
+function ObservabilityStatsCard({
+  title,
+  subtitle,
+  stats,
+  showCache,
+}: {
+  title: string;
+  subtitle: string;
+  stats?: PipelineObservabilityStats;
+  showCache?: boolean;
+}) {
+  const s = stats ?? {
+    total_calls: 0,
+    successful_calls: 0,
+    failed_calls: 0,
+    rate_limit_429_count: 0,
+    fallback_count: 0,
+    prompt_tokens: 0,
+    completion_tokens: 0,
+    total_tokens: 0,
+    total_duration_ms: 0,
+    last_provider_used: null,
+    last_model_used: null,
+    cache_hits: 0,
+    cache_misses: 0,
+    cache_hit_rate: 0,
+  };
+  const rows: Array<[string, string | number]> = [
+    ["Total calls", s.total_calls],
+    ["Success / Failed", `${s.successful_calls} / ${s.failed_calls}`],
+    ["HTTP 429 errors", s.rate_limit_429_count],
+    ["Fallbacks", s.fallback_count],
+    ["Input / Output tokens", `${s.prompt_tokens} / ${s.completion_tokens}`],
+    ["Total execution time", `${(s.total_duration_ms / 1000).toFixed(2)}s`],
+    [
+      "Provider / Model",
+      s.last_model_used
+        ? `${s.last_provider_used ?? "-"} · ${s.last_model_used}`
+        : "—",
+    ],
+  ];
+  if (showCache) {
+    rows.push([
+      "Cache hit rate",
+      `${Math.round(s.cache_hit_rate * 100)}% (${s.cache_hits}/${s.cache_hits + s.cache_misses})`,
+    ]);
+  }
+  return (
+    <GlassCard variant="default" radius="lg" padding="default">
+      <GlassCardContent className="space-y-3 text-sm">
+        <div>
+          <h3 className="text-base font-semibold text-white">{title}</h3>
+          <p className="text-xs text-white/65">{subtitle}</p>
+        </div>
+        <div className="space-y-1.5 text-xs text-white/80">
+          {rows.map(([label, val]) => (
+            <div
+              key={label}
+              className="flex justify-between gap-3 border-b border-white/5 pb-1 last:border-0"
+            >
+              <span className="text-white/70 shrink-0">{label}</span>
+              <span className="font-mono text-right text-sky-200/90 break-all">
+                {val}
+              </span>
+            </div>
+          ))}
+        </div>
+      </GlassCardContent>
+    </GlassCard>
+  );
 }
 
 export function ApiStatusPage() {
@@ -731,6 +803,61 @@ export function ApiStatusPage() {
               </GlassCardContent>
             </GlassCard>
           </motion.div>
+
+          {/* LLM & Pipeline Observability (Pipeline 1 vs Pipeline 2 + Planner/Generator Breakdown) */}
+          {data?.llm_observability && (
+            <motion.div variants={apiLineGroup} className="space-y-4">
+              <div>
+                <h2 className="text-lg font-semibold text-white mb-1 flex items-center gap-2">
+                  <Activity className="h-5 w-5 text-emerald-300" />
+                  Pipeline &amp; LLM Observability
+                </h2>
+                <p className="text-xs text-white/70">
+                  Live concurrency limits (global{" "}
+                  {data.llm_observability.concurrency.global_in_flight ?? 0}/
+                  {data.llm_observability.concurrency.global_max_concurrency ?? 3}
+                  , OpenRouter max{" "}
+                  {data.llm_observability.concurrency.openrouter_max_concurrency ?? 2}
+                  , Groq max{" "}
+                  {data.llm_observability.concurrency.groq_max_concurrency ?? 2}
+                  ), per-pipeline tokens, 429 rate-limit telemetry, and stage breakdown.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <ObservabilityStatsCard
+                  title="Pipeline 1 · Existing RAG (Baseline)"
+                  subtitle="Standard sequential multi-agent synthesis"
+                  stats={data.llm_observability.pipelines.existing}
+                  showCache={false}
+                />
+                <ObservabilityStatsCard
+                  title="Pipeline 2 · Intelligent RAG"
+                  subtitle="Profile + Query Planner + Multi-Query RRF + Answer Generator"
+                  stats={data.llm_observability.pipelines.intelligent}
+                  showCache
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {(
+                  [
+                    ["query_planner", "Query Planner", "Domain & query planning calls"],
+                    ["answer_generator", "Answer Generator", "Evidence synthesis & streaming"],
+                    ["document_profile", "Document Profile", "Session-cached profiling"],
+                    ["retrieval_refiner", "Retrieval Refiner", "Targeted gap expansion"],
+                  ] as const
+                ).map(([roleKey, roleTitle, roleSub]) => (
+                  <ObservabilityStatsCard
+                    key={roleKey}
+                    title={roleTitle}
+                    subtitle={roleSub}
+                    stats={data.llm_observability?.intelligent_roles?.[roleKey]}
+                  />
+                ))}
+              </div>
+            </motion.div>
+          )}
 
           <motion.div variants={apiLineGroup}>
             <motion.h2

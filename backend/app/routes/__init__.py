@@ -12,6 +12,7 @@ from .health import router as health_router
 from .runtime_summary import router as runtime_summary_router
 from .tunnel import router as tunnel_router
 from .upload import router as upload_router
+from .visuals import router as visuals_router
 
 __all__ = [
     "health_router",
@@ -19,4 +20,5 @@ __all__ = [
     "upload_router",
     "chat_router",
     "tunnel_router",
+    "visuals_router",
 ]

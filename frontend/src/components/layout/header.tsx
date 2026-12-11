@@ -16,17 +16,15 @@ import {
   FileText,
   MessageSquare,
   Info,
-  Github,
   BookOpen,
   LineChart,
   ExternalLink,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { NAV_LINKS, SOCIAL_LINKS } from "@/lib/constants";
+import { NAV_LINKS, joinApiUrl } from "@/lib/constants";
 import { useHealth } from "@/hooks/use-health";
 import { ApiNavDropdown } from "@/components/layout/api-nav-dropdown";
-import { joinApiUrl } from "@/lib/constants";
 
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
@@ -116,15 +114,6 @@ export function Header() {
                     : "Loading"}
               </span>
             </div>
-
-            <a
-              href={SOCIAL_LINKS.repository}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-white/80 hover:text-white transition-colors"
-            >
-              <Github className="w-5 h-5" />
-            </a>
 
             <Button variant="default" size="sm" withShine asChild>
               <Link to="/chat">Start Chatting</Link>

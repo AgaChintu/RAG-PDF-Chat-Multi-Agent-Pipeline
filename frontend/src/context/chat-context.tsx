@@ -67,7 +67,7 @@ const initialState: ChatContextState = {
   isLoading: false,
   uploadError: null,
   chatError: null,
-  selectedModel: "openai/gpt-oss-20b:free",
+  selectedModel: "openrouter/free",
   includeSources: false,
   streamingEnabled: true,
   streamingAnswer: null,
@@ -147,6 +147,16 @@ export function ChatProvider({ children }: ChatProviderProps) {
             },
             onDone(meta) {
               if (streamId !== streamGenerationRef.current) return;
+              if (!accumulated.trim()) {
+                setState((prev) => ({
+                  ...prev,
+                  isLoading: false,
+                  chatError:
+                    "Unable to generate a response right now. Please try again.",
+                  streamingAnswer: null,
+                }));
+                return;
+              }
               const entry = createChatEntry({
                 question: message,
                 answer: accumulated,
@@ -162,6 +172,23 @@ export function ChatProvider({ children }: ChatProviderProps) {
             },
             onError(msg) {
               if (streamId !== streamGenerationRef.current) return;
+              if (accumulated.trim()) {
+                const partialEntry = {
+                  ...createChatEntry({
+                    question: message,
+                    answer: accumulated,
+                  }),
+                  status: "interrupted" as const,
+                };
+                setState((prev) => ({
+                  ...prev,
+                  chatHistory: [...prev.chatHistory, partialEntry],
+                  isLoading: false,
+                  chatError: "Response generation was interrupted before completion.",
+                  streamingAnswer: null,
+                }));
+                return;
+              }
               setState((prev) => ({
                 ...prev,
                 isLoading: false,

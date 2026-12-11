@@ -1,0 +1,214 @@
+{
+  "vis_c66d10e5cd25472f": {
+    "visual_id": "vis_c66d10e5cd25472f",
+    "session_id": "2dae7be0-e010-4939-a34e-7769254c2282",
+    "request_id": "6e3707ec-9_existing",
+    "filename": "vis_c66d10e5cd25472f.jpg",
+    "mime_type": "image/jpeg",
+    "file_size_bytes": 357084,
+    "metadata": {
+      "request_id": "6e3707ec-9_existing",
+      "visual_id": "vis_c66d10e5cd25472f",
+      "visual_status": "completed",
+      "visual_type": "infographic",
+      "classification": "text_oriented",
+      "image_url": "/visuals/generated/vis_c66d10e5cd25472f",
+      "chart_url": null,
+      "chart_spec": null,
+      "image_provider": "cloudflare",
+      "image_model": "@cf/black-forest-labs/flux-1-schnell",
+      "source_pipeline": "existing",
+      "prompt_used": "Create a clean, professional 16:9 modern executive educational infographic with clear multi-section visual cards, crisp geometric icons, structured two-column hierarchy, clean white and pale-slate canvas, navy blue and emerald-teal accents, balanced spacing. Core subject and conclusion derived directly from analysis: Strengths (as documented)** - **Academic Excellence** \u2013 B.Tech in Computer Science from IIT Delhi with a CGPA of 9.938/10 and Institute Rank 1. Visual symbolic icons representing technologies: Machine Learning. Established strengths or capabilities zone (positive teal/green indicators): Relevant Research Experience** \u2013 Summer internship and B.Tech project on Support Vector Machines; research internship at Microsoft Research India... Gaps, limitations, or unverified requirements zone (distinct muted amber/outline indicators): Weaknesses (as documented)** - The document does not provide explicit information about any weaknesses or areas for improvement related to an AI... If you need a more detailed assessment of potential gaps (e.g., specific AI frameworks, production\u2011scale deployment experience, publications, etc.),... Composition rules: crisp hierarchy, balanced whitespace, clean geometric connectors and symbolic illustrations, avoid dense paragraphs or tiny distorted text inside artwork, do not invent scores, percentages, dates, or unverified credentials.",
+      "overlay": {
+        "title": "Strengths & Academic Excellence \u2014 Infographic",
+        "key_takeaway": "Strengths (as documented)** - **Academic Excellence** \u2013 B.Tech in Computer Science from IIT Delhi with a CGPA of 9.938/10 and Institute Rank 1.",
+        "verified_labels": [
+          "Strengths",
+          "Academic Excellence",
+          "B.Tech",
+          "Computer Science",
+          "IIT Delhi",
+          "CGPA"
+        ],
+        "verified_metrics": [],
+        "citations": [
+          "Page 3",
+          "Page 1",
+          "Page 2"
+        ],
+        "note": "Generated directly from the verified RAG final answer; no external facts added."
+      },
+      "width": 1024,
+      "height": 1024,
+      "mime_type": "image/jpeg",
+      "file_size_bytes": 357084,
+      "steps": 4,
+      "duration_ms": 5148.62,
+      "reason": "Descriptive answer classified for infographic generation.",
+      "error": null,
+      "error_category": null,
+      "created_at": "2026-12-04T14:06:12.316413+00:00"
+    },
+    "created_at": "2026-12-04T14:06:12.325263+00:00"
+  },
+  "vis_156d2366a9b74cbd": {
+    "visual_id": "vis_156d2366a9b74cbd",
+    "session_id": "2dae7be0-e010-4939-a34e-7769254c2282",
+    "request_id": "06396890-6f6",
+    "filename": "vis_156d2366a9b74cbd.jpg",
+    "mime_type": "image/jpeg",
+    "file_size_bytes": 359098,
+    "metadata": {
+      "request_id": "06396890-6f6",
+      "visual_id": "vis_156d2366a9b74cbd",
+      "visual_status": "completed",
+      "visual_type": "infographic",
+      "classification": "text_oriented",
+      "image_url": "/visuals/generated/vis_156d2366a9b74cbd",
+      "chart_url": null,
+      "chart_spec": null,
+      "image_provider": "cloudflare",
+      "image_model": "@cf/black-forest-labs/flux-1-schnell",
+      "source_pipeline": "intelligent",
+      "prompt_used": "Create a clean, professional 16:9 modern executive educational infographic with clear multi-section visual cards, crisp geometric icons, structured two-column hierarchy, clean white and pale-slate canvas, navy blue and emerald-teal accents, balanced spacing. Core subject and conclusion derived directly from analysis: AI\u2011Engineer Candidate Assessment \u2013 Saurabh Gupta** Below is a structured, evidence\u2011based review that follows the expert framework. Visual symbolic icons representing technologies: Python, PyTorch, TensorFlow, Docker, Kubernetes, AWS. Established strengths or capabilities zone (positive teal/green indicators): | | **Experience with core computer\u2011vision / ML libraries** \u2013 OpenCV, MATLAB, and exposure to SVM/MKL implementations. | \u2022 \u201cImproving Performance with MKL in SVMs \u2026\u201d \u2013 <br>\u2022 \u201cUnsupervised Video Surveillance \u2026 using pLSA \u2026\u201d \u2013 <br>\u2022 \u201cUsing Structural Information for... Gaps, limitations, or unverified requirements zone (distinct muted amber/outline indicators): Weaknesses / Gaps (relative to typical AI\u2011Engineer expectations) | Weakness / Gap | Documented Fact (citation) | Analytical Inference |... \u2013 | While the candidate is strong in classic ML (SVM, pLSA) and computer\u2011vision toolkits, the lack of listed DL frameworks may require up\u2011skilling... Composition rules: crisp hierarchy, balanced whitespace, clean geometric connectors and symbolic illustrations, avoid dense paragraphs or tiny distorted text inside artwork, do not invent scores, percentages, dates, or unverified credentials.",
+      "overlay": {
+        "title": "A resume of Saurabh Gupta, a senior year B.Tech Computer Science and Engineering \u2014 Infographic",
+        "key_takeaway": "AI\u2011Engineer Candidate Assessment \u2013 Saurabh Gupta** Below is a structured, evidence\u2011based review that follows the expert framework.",
+        "verified_labels": [
+          "Engineer Candidate Assessment",
+          "Saurabh\u202fGupta",
+          "Below",
+          "All",
+          "Documented Facts",
+          "Inferences"
+        ],
+        "verified_metrics": [],
+        "citations": [
+          "Page 1",
+          "Page 2",
+          "Page 3"
+        ],
+        "note": "Generated directly from the verified RAG final answer; no external facts added."
+      },
+      "width": 1024,
+      "height": 1024,
+      "mime_type": "image/jpeg",
+      "file_size_bytes": 359098,
+      "steps": 4,
+      "duration_ms": 4712.32,
+      "reason": "Descriptive answer classified for infographic generation.",
+      "error": null,
+      "error_category": null,
+      "created_at": "2026-12-04T14:06:12.775293+00:00"
+    },
+    "created_at": "2026-12-04T14:06:12.788725+00:00"
+  },
+  "vis_cd879c211b4d4528": {
+    "visual_id": "vis_cd879c211b4d4528",
+    "session_id": "2dae7be0-e010-4939-a34e-7769254c2282",
+    "request_id": "81e33299-261",
+    "filename": "vis_cd879c211b4d4528.jpg",
+    "mime_type": "image/jpeg",
+    "file_size_bytes": 274490,
+    "metadata": {
+      "request_id": "81e33299-261",
+      "visual_id": "vis_cd879c211b4d4528",
+      "visual_status": "completed",
+      "visual_type": "infographic",
+      "classification": "text_oriented",
+      "image_url": "/visuals/generated/vis_cd879c211b4d4528",
+      "chart_url": null,
+      "chart_spec": null,
+      "image_provider": "cloudflare",
+      "image_model": "@cf/black-forest-labs/flux-1-schnell",
+      "source_pipeline": "intelligent",
+      "prompt_used": "Create a clean, professional 16:9 modern executive educational infographic with clear multi-section visual cards, crisp geometric icons, structured two-column hierarchy, clean white and pale-slate canvas, navy blue and emerald-teal accents, balanced spacing. Core subject and conclusion derived directly from analysis: Documented Facts (directly stated in the 2025 Annual Report)** | Year | Net Sales ( $ million ) | Operating Income ( $ million ) | |------|------------------------|--------------------------------|... Core conceptual themes to illustrate visually: Gross\u2011profit values, Change in gross profit, Operating\u2011income values, Change in operating income, Comparison, Documented Facts. Established strengths or capabilities zone (positive teal/green indicators): Documented Facts (directly stated in the 2025 Annual Report)** | Year | Net Sales ( $ million ) | Operating Income ( $ million ) |... Gaps, limitations, or unverified requirements zone (distinct muted amber/outline indicators): | | **Gross Profit** (Net Sales \u2013 Cost of Sales) | **No** | Because the total Cost of Sales is missing, Gross Profit cannot be calculated from the... If the missing Cost\u2011of\u2011Sales figures were disclosed, the Gross\u2011Profit change could be computed and then contrasted with this 8.8 % operating\u2011income... Composition rules: crisp hierarchy, balanced whitespace, clean geometric connectors and symbolic illustrations, avoid dense paragraphs or tiny distorted text inside artwork, do not invent scores, percentages, dates, or unverified credentials.",
+      "overlay": {
+        "title": "Target Corporation's 2025 annual report covering financial performance, sharehol \u2014 Infographic",
+        "key_takeaway": "Documented Facts (directly stated in the 2025 Annual Report)** | Year | Net Sales ( $ million ) | Operating Income ( $ million ) | |------|------------------------|--------------------------------|...",
+        "verified_labels": [
+          "Gross\u2011profit values",
+          "Change in gross profit",
+          "Operating\u2011income values",
+          "Change in operating income",
+          "Comparison",
+          "Documented Facts"
+        ],
+        "verified_metrics": [],
+        "citations": [
+          "Page 3",
+          "Page 66",
+          "Page 37",
+          "Page 71",
+          "Page 41",
+          "Page 54",
+          "Page 10",
+          "Page 9"
+        ],
+        "note": "Generated directly from the verified RAG final answer; no external facts added."
+      },
+      "width": 1024,
+      "height": 1024,
+      "mime_type": "image/jpeg",
+      "file_size_bytes": 274490,
+      "steps": 4,
+      "duration_ms": 3198.28,
+      "reason": "Descriptive answer classified for infographic generation.",
+      "error": null,
+      "error_category": null,
+      "created_at": "2026-12-04T14:16:00.275558+00:00"
+    },
+    "created_at": "2026-12-04T14:16:00.292737+00:00"
+  },
+  "vis_f0497339356f4e2c": {
+    "visual_id": "vis_f0497339356f4e2c",
+    "session_id": "2dae7be0-e010-4939-a34e-7769254c2282",
+    "request_id": "bf2b213b-2_existing",
+    "filename": "vis_f0497339356f4e2c.jpg",
+    "mime_type": "image/jpeg",
+    "file_size_bytes": 393115,
+    "metadata": {
+      "request_id": "bf2b213b-2_existing",
+      "visual_id": "vis_f0497339356f4e2c",
+      "visual_status": "completed",
+      "visual_type": "infographic",
+      "classification": "text_oriented",
+      "image_url": "/visuals/generated/vis_f0497339356f4e2c",
+      "chart_url": null,
+      "chart_spec": null,
+      "image_provider": "cloudflare",
+      "image_model": "@cf/black-forest-labs/flux-1-schnell",
+      "source_pipeline": "existing",
+      "prompt_used": "Create a clean, professional 16:9 modern executive educational infographic with clear multi-section visual cards, crisp geometric icons, structured two-column hierarchy, clean white and pale-slate canvas, navy blue and emerald-teal accents, balanced spacing. Core subject and conclusion derived directly from analysis: Gross profit (Net Sales \u2013 Cost of Sales)** | Year | Net sales ( $ millions) | Cost of sales ( $ millions) | Gross profit ( $ millions) |... Core conceptual themes to illustrate visually: 2025 operating income, 2024 operating income, Gross, Net Sales, Cost, Sales. Key analytical takeaways: Operating income for comparison** - 2025 operating income: $5,117 million - 2024 operating income: $5,566 million - Operating income fell by **$449... Comparison** The decline in gross profit ($795 million) was larger than the decline in operating income ($449 million). Composition rules: crisp hierarchy, balanced whitespace, clean geometric connectors and symbolic illustrations, avoid dense paragraphs or tiny distorted text inside artwork, do not invent scores, percentages, dates, or unverified credentials.",
+      "overlay": {
+        "title": "2025 operating income & 2024 operating income \u2014 Infographic",
+        "key_takeaway": "Gross profit (Net Sales \u2013 Cost of Sales)** | Year | Net sales ( $ millions) | Cost of sales ( $ millions) | Gross profit ( $ millions) |...",
+        "verified_labels": [
+          "2025 operating income",
+          "2024 operating income",
+          "Gross",
+          "Net Sales",
+          "Cost",
+          "Sales"
+        ],
+        "verified_metrics": [],
+        "citations": [
+          "Page 35",
+          "Page 37"
+        ],
+        "note": "Generated directly from the verified RAG final answer; no external facts added."
+      },
+      "width": 1024,
+      "height": 1024,
+      "mime_type": "image/jpeg",
+      "file_size_bytes": 393115,
+      "steps": 4,
+      "duration_ms": 4290.63,
+      "reason": "Descriptive answer classified for infographic generation.",
+      "error": null,
+      "error_category": null,
+      "created_at": "2026-12-04T14:16:00.822916+00:00"
+    },
+    "created_at": "2026-12-04T14:16:00.850296+00:00"
+  }
+}

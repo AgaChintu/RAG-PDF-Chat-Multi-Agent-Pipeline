@@ -22,7 +22,10 @@ import type { ChatEntry } from "@/types";
 const LS_PREFIX = "rag-pdf-chat:";
 
 const LS_KEYS = {
+  SELECTED_PROVIDER: `${LS_PREFIX}selectedProvider`,
   SELECTED_MODEL: `${LS_PREFIX}selectedModel`,
+  SELECTED_PIPELINE: `${LS_PREFIX}selectedPipeline`,
+  VISUAL_MODE: `${LS_PREFIX}visualMode`,
   INCLUDE_SOURCES: `${LS_PREFIX}includeSources`,
   STREAMING_ENABLED: `${LS_PREFIX}streamingEnabled`,
   LAST_PDF_NAME: `${LS_PREFIX}lastPdfName`,

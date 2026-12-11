@@ -11,7 +11,7 @@ balancers, Docker HEALTHCHECK, and the model dropdown can call them freely.
 from fastapi import APIRouter
 
 from ..config import get_settings
-from ..models import ModelInfo, ModelsResponse, StatusResponse
+from ..models import ModelInfo, ModelsResponse, ProviderSummaryInfo, StatusResponse
 from ..services.llm_service import LLMService
 
 router = APIRouter(tags=["Health"])
@@ -48,12 +48,13 @@ async def health_check():
 @router.get("/models", response_model=ModelsResponse)
 async def list_models():
     """
-    List available AI models.
+    List available AI models and configured LLM providers.
     
-    Returns all models available across configured providers.
+    Returns all models available across OpenRouter and Groq along with provider status.
     """
     settings = get_settings()
-    models = LLMService.get_available_models()
+    catalog = LLMService.get_provider_catalog()
+    models = catalog["models"]
     
     model_infos = [
         ModelInfo(
@@ -64,10 +65,22 @@ async def list_models():
         )
         for m in models
     ]
+    provider_infos = [
+        ProviderSummaryInfo(
+            id=p["id"],
+            label=p["label"],
+            configured=p["configured"],
+            is_default=p["is_default"],
+            default_model=p["default_model"],
+        )
+        for p in catalog["providers"]
+    ]
     
     return ModelsResponse(
         models=model_infos,
-        default_model=settings.default_model
+        default_model=settings.default_model,
+        default_provider=catalog["default_provider"],
+        providers=provider_infos,
     )
 
 

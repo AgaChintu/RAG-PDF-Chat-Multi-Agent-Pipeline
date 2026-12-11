@@ -18,7 +18,7 @@
 
 import * as React from "react";
 import { motion } from "framer-motion";
-import { Send, Sparkles } from "lucide-react";
+import { Send, Sparkles, GitCompare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,6 +26,8 @@ import { Textarea } from "@/components/ui/textarea";
 export interface ChatInputProps {
   /** Callback when message is sent */
   onSend: (message: string) => void;
+  /** Optional callback to run both pipelines side-by-side */
+  onCompare?: (message: string) => void;
   /** Whether input is disabled */
   disabled?: boolean;
   /** Whether a message is being processed */
@@ -36,6 +38,7 @@ export interface ChatInputProps {
 
 export function ChatInput({
   onSend,
+  onCompare,
   disabled = false,
   isLoading = false,
   placeholder = "Ask a question about the PDF...",
@@ -53,6 +56,17 @@ export function ChatInput({
     setMessage("");
 
     // Reset textarea height
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+    }
+  };
+
+  const handleCompare = () => {
+    const trimmedMessage = message.trim();
+    if (!trimmedMessage || disabled || isLoading || !onCompare) return;
+
+    onCompare(trimmedMessage);
+    setMessage("");
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
     }
@@ -100,6 +114,31 @@ export function ChatInput({
           )}
           rows={1}
         />
+
+        {/* Compare both button (Teacher Demo) */}
+        {onCompare && (
+          <motion.div
+            className="shrink-0 self-end"
+            whileHover={canSend ? { scale: 1.03 } : {}}
+            whileTap={canSend ? { scale: 0.97 } : {}}
+          >
+            <Button
+              type="button"
+              onClick={handleCompare}
+              disabled={!canSend}
+              variant="outline"
+              size="sm"
+              className={cn(
+                "h-11 rounded-xl border-sky-400/35 bg-sky-500/15 px-3 text-xs text-sky-200 hover:bg-sky-500/25",
+                !canSend && "opacity-50",
+              )}
+              title="Run Existing RAG and Intelligent RAG side-by-side on this question"
+              icon={<GitCompare className="h-4 w-4" />}
+            >
+              <span className="hidden sm:inline">Compare</span>
+            </Button>
+          </motion.div>
+        )}
 
         {/* Send button */}
         <motion.div

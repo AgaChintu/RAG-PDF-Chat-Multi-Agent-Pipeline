@@ -35,7 +35,7 @@ class _FakePipeline:
         if agent is self.assembler:
             return (
                 True,
-                {"answer": data, "model_used": "openai/gpt-oss-20b:free", "sources": ["2"]},
+                {"answer": data, "model_used": "openrouter/free", "sources": ["2"]},
                 1.0,
                 None,
             )
@@ -44,11 +44,17 @@ class _FakePipeline:
 
 class _FakeLLMService:
     async def stream_answer_with_failover(
-        self, question: str, context_docs: list[Any], model: str | None = None
+        self,
+        question: str,
+        context_docs: list[Any],
+        model: str | None = None,
+        *,
+        request_id: str | None = None,
+        **_kwargs: Any,
     ) -> AsyncGenerator[dict[str, str], None]:
-        yield {"type": "token", "content": "Hello", "model_used": "openai/gpt-oss-20b:free"}
-        yield {"type": "token", "content": " world", "model_used": "openai/gpt-oss-20b:free"}
-        yield {"type": "complete", "model_used": "openai/gpt-oss-20b:free"}
+        yield {"type": "token", "content": "Hello", "model_used": "openrouter/free"}
+        yield {"type": "token", "content": " world", "model_used": "openrouter/free"}
+        yield {"type": "complete", "model_used": "openrouter/free"}
 
 
 def _parse_sse_line(block: str) -> tuple[str, dict]:
@@ -88,7 +94,7 @@ class TestChatStreamSSE(unittest.TestCase):
         self.assertEqual(token_payloads[1].get("content"), " world")
         self.assertEqual(len(done_payloads), 1)
         self.assertEqual(done_payloads[0].get("sources"), ["2"])
-        self.assertEqual(done_payloads[0].get("model_used"), "openai/gpt-oss-20b:free")
+        self.assertEqual(done_payloads[0].get("model_used"), "openrouter/free")
 
 
 if __name__ == "__main__":

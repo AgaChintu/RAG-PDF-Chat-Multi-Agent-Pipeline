@@ -255,6 +255,63 @@ class VectorStoreService:
         k = k or self.settings.retrieval_k
         return self.vectorstore.similarity_search(query, k=k)
 
+    def similarity_search_with_score(
+        self, query: str, k: int | None = None
+    ) -> list[tuple[Document, float]]:
+        """Search for similar documents returning ``(Document, raw_faiss_score)``."""
+        if self.vectorstore is None:
+            raise ValueError("Vector store not initialized. Upload a PDF first.")
+        k = k or self.settings.retrieval_k
+        return self.vectorstore.similarity_search_with_score(query, k=k)
+
+    def get_all_documents(self) -> list[Document]:
+        """Return all indexed chunks in deterministic document order without re-embedding."""
+        if self.vectorstore is None:
+            return []
+        docstore_dict = getattr(self.vectorstore.docstore, "_dict", None)
+        if not isinstance(docstore_dict, dict):
+            return []
+        docs = [d for d in docstore_dict.values() if isinstance(d, Document)]
+        docs.sort(
+            key=lambda d: (
+                int(d.metadata.get("page", 0))
+                if str(d.metadata.get("page", "")).isdigit()
+                else 0,
+                int(d.metadata.get("chunk_index", 0))
+                if str(d.metadata.get("chunk_index", "")).isdigit()
+                else 0,
+            )
+        )
+        return docs
+
+    def embed_query(self, text: str) -> list[float] | None:
+        """Compute an embedding vector using the active index's embedding model."""
+        if self.embeddings is None:
+            return None
+        try:
+            return self.embeddings.embed_query(text)
+        except Exception as exc:
+            logger.debug("embed_query failed: %s", exc)
+            return None
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]] | None:
+        """Compute embedding vectors for candidate texts using the active embedding model."""
+        if self.embeddings is None or not texts:
+            return None
+        try:
+            return self.embeddings.embed_documents(texts)
+        except Exception as exc:
+            logger.debug("embed_documents failed: %s", exc)
+            return None
+
+    def profile_path(self) -> str:
+        """Per-session JSON file path for cached Intelligent RAG document profile."""
+        return os.path.join(self._persist_path(), "document_profile.json")
+
+    @property
+    def session_id(self) -> str:
+        return self._session_id
+
     def get_retriever(self, k: int | None = None):
         """Get a retriever for use in chains."""
         if self.vectorstore is None:

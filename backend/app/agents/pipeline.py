@@ -45,6 +45,10 @@ class PipelineResult:
     success: bool
     answer: str | None = None
     model_used: str | None = None
+    provider_used: str | None = None
+    requested_provider: str | None = None
+    fallback_used: bool = False
+    fallback_reason: str | None = None
     processing_time: float = 0.0
     agent_results: list[AgentResult] = field(default_factory=list)
     context: dict[str, Any] = field(default_factory=dict)
@@ -131,6 +135,7 @@ class AgentPipeline:
         question: str,
         model: str | None = None,
         include_sources: bool = False,
+        provider: str | None = None,
     ) -> PipelineResult:
         """
         Execute the full 7-step pipeline for a user question.
@@ -139,6 +144,7 @@ class AgentPipeline:
             question:        The user's natural-language question.
             model:           Optional model id override.
             include_sources: Attach page-level source citations.
+            provider:        Optional explicit LLM provider ("openrouter" or "groq").
 
         Returns:
             PipelineResult with answer, metadata, and telemetry.
@@ -146,6 +152,7 @@ class AgentPipeline:
         context: dict[str, Any] = {
             "question": question,
             "model": model,
+            "provider": provider,
             "include_sources": include_sources,
             "retrieval_k": self.retrieval_k,
         }
@@ -202,6 +209,10 @@ class AgentPipeline:
                 success=True,
                 answer=assembled.get("answer"),
                 model_used=assembled.get("model_used") or context.get("model_used"),
+                provider_used=context.get("provider_used"),
+                requested_provider=context.get("requested_provider"),
+                fallback_used=bool(context.get("fallback_used", False)),
+                fallback_reason=context.get("fallback_reason"),
                 processing_time=total_ms / 1000,
                 agent_results=results,
                 context=context,

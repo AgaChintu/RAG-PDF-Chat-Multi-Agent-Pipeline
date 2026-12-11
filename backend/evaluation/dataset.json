@@ -1,0 +1,120 @@
+[
+  {
+    "id": "resume-fintech-ai",
+    "category": "Resume Evaluation",
+    "file_name": "candidate_resume.pdf",
+    "question": "Evaluate this candidate for an AI Engineer role in my stock market analysis company.",
+    "chunks": [
+      {
+        "page": 0,
+        "text": "Education: B.Tech in Computer Science, IIT Delhi. Core Skills: Python, NumPy, Pandas, Scikit-learn, PyTorch, SQL, FastAPI, Git."
+      },
+      {
+        "page": 1,
+        "text": "Projects: Built a Stock Price & Volatility Forecasting pipeline using OHLCV market data, RSI/MACD technical indicators, and XGBoost with walk-forward backtesting."
+      },
+      {
+        "page": 2,
+        "text": "Internship: Software & ML Engineering Intern at QuantWave. Deployed REST inference APIs with FastAPI and PostgreSQL; automated batch feature pipelines."
+      },
+      {
+        "page": 3,
+        "text": "Achievements: Top 5% in national quantitative finance hackathon. Research paper on regime-switching volatility models."
+      }
+    ],
+    "ground_truth_pages": [1, 2, 3],
+    "expected_terms": ["python", "pytorch", "ohlcv", "backtesting", "fastapi", "volatility"]
+  },
+  {
+    "id": "academic-ml-paper",
+    "category": "Academic Documents",
+    "file_name": "research_paper.pdf",
+    "question": "What methodology, dataset, and key limitations are reported in this paper?",
+    "chunks": [
+      {
+        "page": 0,
+        "text": "Abstract: We study retrieval-augmented generation for domain-specific clinical and scientific QA."
+      },
+      {
+        "page": 1,
+        "text": "Methodology: Dual-encoder dense retrieval combined with reciprocal rank fusion and cross-document citation verification."
+      },
+      {
+        "page": 2,
+        "text": "Dataset & Experiments: Evaluated on BioASQ-9b (4,700 questions) and PubMedQA (1,000 expert-annotated pairs)."
+      },
+      {
+        "page": 3,
+        "text": "Limitations: Performance degrades on multi-hop numerical tables and non-English abstracts; latency increases by 1.8x with multi-query expansion."
+      }
+    ],
+    "ground_truth_pages": [2, 3, 4],
+    "expected_terms": ["reciprocal rank fusion", "bioasq", "pubmedqa", "multi-hop", "latency"]
+  },
+  {
+    "id": "financial-annual-report",
+    "category": "Financial Documents",
+    "file_name": "annual_report_fy25.pdf",
+    "question": "Analyze financial performance, key ratios, and major risk factors.",
+    "chunks": [
+      {
+        "page": 0,
+        "text": "Executive Overview: FY2025 revenue reached $412M (+19% YoY) driven by enterprise cloud subscriptions."
+      },
+      {
+        "page": 1,
+        "text": "Profitability & Ratios: Gross margin improved to 72.4%, EBITDA margin was 21.8%, debt-to-equity stood at 0.35, and free cash flow was $68M."
+      },
+      {
+        "page": 2,
+        "text": "Risk Factors: Foreign exchange volatility in EMEA (34% of revenue), semiconductor supply-chain concentration, and stricter EU AI compliance audits."
+      }
+    ],
+    "ground_truth_pages": [1, 2, 3],
+    "expected_terms": ["412m", "ebitda", "debt-to-equity", "free cash flow", "foreign exchange", "compliance"]
+  },
+  {
+    "id": "technical-architecture-doc",
+    "category": "Technical Documentation",
+    "file_name": "system_spec.pdf",
+    "question": "Explain the backend architecture, session isolation, and failure handling.",
+    "chunks": [
+      {
+        "page": 0,
+        "text": "Architecture: FastAPI service exposing /upload, /ask, /ask/stream, and /compare endpoints backed by per-session FAISS indexes."
+      },
+      {
+        "page": 1,
+        "text": "Session Isolation: Each client sends a UUID v4 X-Chat-Session-Id header mapped to an LRU-bounded directory under faiss_index/sessions/."
+      },
+      {
+        "page": 2,
+        "text": "Failover & Rate Limits: Ordered LLM failover across OpenRouter and Groq with per-IP sliding-window rate limits."
+      }
+    ],
+    "ground_truth_pages": [1, 2, 3],
+    "expected_terms": ["fastapi", "x-chat-session-id", "lru", "openrouter", "groq", "rate limits"]
+  },
+  {
+    "id": "general-synonym-mismatch",
+    "category": "General Questions",
+    "file_name": "company_handbook.pdf",
+    "question": "How do employees get reimbursed for remote workstation equipment and internet?",
+    "chunks": [
+      {
+        "page": 0,
+        "text": "Section 1: Office hours and hybrid attendance guidelines for engineering and operations teams."
+      },
+      {
+        "page": 1,
+        "text": "Section 4: Home Office Stipend — Full-time staff receive up to $1,000 every two years for ergonomic chairs, monitors, and broadband connectivity via Expensify."
+      },
+      {
+        "page": 2,
+        "text": "Section 7: Annual learning & conference allowance of $1,500 subject to manager sign-off."
+      }
+    ],
+    "ground_truth_pages": [2],
+    "expected_terms": ["home office stipend", "1,000", "broadband", "expensify"]
+  }
+]

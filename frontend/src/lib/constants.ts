@@ -21,7 +21,11 @@ export const API_ENDPOINTS = {
   UPLOAD: "/upload",
   ASK: "/ask",
   ASK_STREAM: "/ask/stream",
+  COMPARE: "/compare",
   MODELS: "/models",
+  VISUALS_GENERATE: "/visuals/generate",
+  VISUALS_STATUS: "/visuals/status",
+  VISUALS_USAGE: "/visuals/usage/summary",
   /** Public JSON for API Status page (no session header). */
   RUNTIME_SUMMARY: "/runtime-summary",
 } as const;
@@ -96,10 +100,6 @@ export const NAV_LINKS = [
  */
 export const SOCIAL_LINKS = {
   github: "https://github.com/arnobt78",
-  repository:
-    "https://github.com/arnobt78/RAG-PDF-Chat-Multi-Agent-Pipeline--Python-React-FullStack",
-  linkedin: "https://www.linkedin.com/in/arnob-mahmud-05839655",
-  twitter: "https://x.com/arnob_t78",
 } as const;
 
 /**

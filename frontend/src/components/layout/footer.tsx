@@ -8,13 +8,7 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
-import { Github, Linkedin, Twitter } from "lucide-react";
-import {
-  APP_CONFIG,
-  NAV_LINKS,
-  SOCIAL_LINKS,
-  TECH_STACK,
-} from "@/lib/constants";
+import { APP_CONFIG, NAV_LINKS, TECH_STACK } from "@/lib/constants";
 
 const footerStaggerVariants = {
   hidden: {},
@@ -65,39 +59,9 @@ export function Footer() {
               {APP_CONFIG.name}
             </span>
           </Link>
-          <p className="mb-4 max-w-md text-sm text-white/80">
+          <p className="max-w-md text-sm text-white/80">
             {APP_CONFIG.description}
           </p>
-
-          <div className="flex items-center gap-4">
-            <a
-              href={SOCIAL_LINKS.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-white/80 transition-colors hover:text-white"
-              aria-label="GitHub"
-            >
-              <Github className="h-5 w-5" />
-            </a>
-            <a
-              href={SOCIAL_LINKS.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-white/80 transition-colors hover:text-white"
-              aria-label="LinkedIn"
-            >
-              <Linkedin className="h-5 w-5" />
-            </a>
-            <a
-              href={SOCIAL_LINKS.twitter}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-white/80 transition-colors hover:text-white"
-              aria-label="Twitter"
-            >
-              <Twitter className="h-5 w-5" />
-            </a>
-          </div>
         </motion.div>
 
         {/* Navigation */}

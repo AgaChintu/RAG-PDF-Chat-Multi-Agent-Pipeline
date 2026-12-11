@@ -16,8 +16,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
 
 from ..config import get_settings
+from ..intelligent_rag.document_profile import DocumentProfileService
 from ..models import StatusResponse, UploadResponse
 from ..services.ip_rate_limit import check_upload_rate_limit
+from ..services.llm_service import LLMService
 from ..services.pdf_processor import PDFProcessor
 from ..services.session_vector_registry import SessionVectorRegistry, is_valid_session_id
 from ..services.usage_counters import increment_pdf_uploads
@@ -115,12 +117,25 @@ async def upload_pdf(
         # Build/replace FAISS index for this session id from fresh chunk list.
         vector_service.create_from_documents(result.chunks)
 
+        # Build and cache lightweight document profile for Intelligent RAG (non-blocking fallback).
+        doc_profile = None
+        try:
+            doc_profile, _ = DocumentProfileService(LLMService()).build_and_cache_profile(
+                vector_service=vector_service,
+                chunks=result.chunks,
+                file_name=fname or "document.pdf",
+                allow_llm=True,
+            )
+        except Exception:
+            doc_profile = None
+
         increment_pdf_uploads()
 
         return UploadResponse(
             message=f"Successfully processed '{fname}'",
             chunks_created=result.total_chunks,
             file_name=fname or None,
+            document_profile=doc_profile,
         )
 
     except ValueError as e:

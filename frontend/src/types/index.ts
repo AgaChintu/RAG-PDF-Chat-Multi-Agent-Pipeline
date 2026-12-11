@@ -16,14 +16,302 @@ export interface ChatMessage {
   timestamp: Date;
 }
 
+export type RagPipelineId = "existing" | "intelligent";
+
+export type LlmProviderId = "openrouter" | "groq";
+
+export type VisualGenerationMode = "auto" | "always" | "off";
+export type VisualStatus =
+  | "pending"
+  | "processing"
+  | "completed"
+  | "skipped"
+  | "unavailable"
+  | "failed";
+export type VisualCategory =
+  | "data_oriented"
+  | "text_oriented"
+  | "mixed"
+  | "not_suitable";
+export type VisualType =
+  | "bar_chart"
+  | "line_chart"
+  | "pie_chart"
+  | "comparison_chart"
+  | "infographic"
+  | "architecture_diagram"
+  | "process_diagram"
+  | "skill_map"
+  | "conceptual_illustration"
+  | "none";
+
+export interface ChartDataPoint {
+  label: string;
+  value: number;
+  unit?: string | null;
+  series?: string | null;
+}
+
+export interface ChartSeriesSpec {
+  chart_type: "bar" | "line" | "pie" | "comparison";
+  title: string;
+  subtitle?: string | null;
+  unit?: string | null;
+  items: ChartDataPoint[];
+  source_citations: string[];
+}
+
+export interface VisualOverlayMetadata {
+  title: string;
+  key_takeaway: string;
+  verified_labels: string[];
+  verified_metrics: string[];
+  citations: string[];
+  note?: string | null;
+}
+
+export interface VisualResult {
+  request_id: string;
+  visual_id?: string | null;
+  visual_status: VisualStatus;
+  visual_type: VisualType;
+  classification: VisualCategory;
+  image_url?: string | null;
+  chart_url?: string | null;
+  chart_spec?: ChartSeriesSpec | null;
+  image_provider: string;
+  image_model: string;
+  source_pipeline: RagPipelineId;
+  prompt_used?: string | null;
+  overlay?: VisualOverlayMetadata | null;
+  width?: number | null;
+  height?: number | null;
+  mime_type?: string | null;
+  file_size_bytes?: number | null;
+  steps?: number | null;
+  duration_ms: number;
+  reason?: string | null;
+  error?: string | null;
+  error_category?: string | null;
+  created_at?: string;
+}
+
+export interface ProviderSummaryInfo {
+  id: LlmProviderId | string;
+  label: string;
+  configured: boolean;
+  is_default: boolean;
+  default_model?: string | null;
+}
+
+export interface DocumentProfile {
+  document_id: string;
+  session_id: string;
+  file_name: string;
+  document_type: string;
+  title: string;
+  main_subject: string;
+  detected_sections: string[];
+  key_entities: string[];
+  technical_terms: string[];
+  domain_terms: string[];
+  main_topics: string[];
+  important_dates_numbers: string[];
+  total_pages: number;
+  total_chunks: number;
+  generated_by: "llm" | "heuristic";
+  created_at: string;
+}
+
+export interface EvaluationDimension {
+  dimension: string;
+  importance: "high" | "medium" | "low";
+  required_competencies: string[];
+}
+
+export interface PlannedSearchQuery {
+  query: string;
+  purpose: string;
+  dimension: string;
+  priority: "high" | "medium" | "low";
+}
+
+export interface QueryPlan {
+  document_type: string;
+  user_objective: string;
+  domain: string;
+  industry: string;
+  subject: string;
+  evaluation_framework: EvaluationDimension[];
+  search_queries: PlannedSearchQuery[];
+  answer_requirements: string[];
+  used_fallback: boolean;
+  fallback_reason?: string | null;
+}
+
+export interface RetrievedChunkRecord {
+  chunk_id: string;
+  document_id: string;
+  file_name: string;
+  page: number;
+  display_page: number;
+  chunk_index: number;
+  text: string;
+  raw_scores: number[];
+  rrf_score: number;
+  rerank_score: number;
+  matched_queries: string[];
+  matched_dimensions: string[];
+  query_hit_count: number;
+}
+
+export interface RetrievalQualityReport {
+  is_sufficient: boolean;
+  total_candidates: number;
+  selected_chunks: number;
+  dimensions_total: number;
+  dimensions_covered: string[];
+  missing_dimensions: string[];
+  refinement_triggered: boolean;
+  refined_queries: string[];
+  used_baseline_fallback: boolean;
+  notes: string;
+}
+
+export interface CitationCheckResult {
+  referenced_pages: number[];
+  valid_pages: number[];
+  unverified_pages: number[];
+  has_unverified_citations: boolean;
+  claims_marked_unverified: number;
+  validation_note: string;
+}
+
+export interface TokenUsageSummary {
+  prompt_tokens?: number | null;
+  completion_tokens?: number | null;
+  total_tokens?: number | null;
+  calls_with_usage: number;
+}
+
+export interface IntelligentPipelineTrace {
+  request_id: string;
+  session_id: string;
+  pipeline: "intelligent";
+  document_profile?: DocumentProfile | null;
+  query_plan: QueryPlan;
+  retrieved_chunks: RetrievedChunkRecord[];
+  retrieval_quality: RetrievalQualityReport;
+  citation_validation: CitationCheckResult;
+  stage_timings_ms: Record<string, number>;
+  llm_calls: number;
+  requested_provider?: string | null;
+  requested_model?: string | null;
+  provider_used?: string | null;
+  model_used?: string | null;
+  token_usage: TokenUsageSummary;
+  fallback_used?: boolean;
+  fallback_timestamp?: string | null;
+  fallback_events: string[];
+  errors: string[];
+}
+
+export interface BaselineChunkPreview {
+  page: number;
+  display_page: number;
+  chunk_index?: number | null;
+  file_name?: string | null;
+  text: string;
+}
+
+export interface AgentStepInfo {
+  agent: string;
+  input_summary: string;
+  output_summary: string;
+  duration_ms: number;
+}
+
+export interface BaselineCompareSide {
+  pipeline: "existing";
+  request_id?: string | null;
+  success: boolean;
+  answer: string;
+  model_used?: string | null;
+  provider_used?: string | null;
+  requested_provider?: string | null;
+  fallback_used?: boolean;
+  fallback_reason?: string | null;
+  processing_time: number;
+  sources: string[];
+  retrieved_chunks: BaselineChunkPreview[];
+  agent_steps: AgentStepInfo[];
+  visual?: VisualResult | null;
+  error?: string | null;
+}
+
+export interface IntelligentCompareSide {
+  pipeline: "intelligent";
+  request_id?: string | null;
+  success: boolean;
+  answer: string;
+  model_used?: string | null;
+  provider_used?: string | null;
+  requested_provider?: string | null;
+  fallback_used?: boolean;
+  fallback_reason?: string | null;
+  processing_time: number;
+  sources: string[];
+  trace: IntelligentPipelineTrace;
+  visual?: VisualResult | null;
+  error?: string | null;
+}
+
+export interface ComparisonSummary {
+  existing_chunk_count: number;
+  intelligent_chunk_count: number;
+  existing_unique_pages: number[];
+  intelligent_unique_pages: number[];
+  additional_pages_in_intelligent: number[];
+  generated_query_count: number;
+  dimensions_total: number;
+  dimensions_covered: string[];
+  missing_dimensions: string[];
+  existing_answer_chars: number;
+  intelligent_answer_chars: number;
+  existing_time_s: number;
+  intelligent_time_s: number;
+  notes: string[];
+}
+
+export interface CompareResponse {
+  question: string;
+  session_id: string;
+  model_requested?: string | null;
+  provider_requested?: string | null;
+  existing: BaselineCompareSide;
+  intelligent: IntelligentCompareSide;
+  summary: ComparisonSummary;
+}
+
 export interface ChatEntry {
   /** Stable id for React keys and session export; optional on legacy IndexedDB rows */
   id?: string;
+  requestId?: string;
   question: string;
   answer: string;
   timestamp?: Date;
   sources?: string[];
   modelUsed?: string;
+  providerUsed?: string;
+  requestedProvider?: string;
+  fallbackUsed?: boolean;
+  fallbackReason?: string;
+  pipelineUsed?: RagPipelineId;
+  intelligentTrace?: IntelligentPipelineTrace;
+  visual?: VisualResult | null;
+  comparison?: CompareResponse;
+  /** Distinguishes a completed answer from a mid-stream interrupted partial answer */
+  status?: "completed" | "interrupted";
 }
 
 export interface ChatState {
@@ -58,14 +346,25 @@ export interface PDFUploadState {
 export interface AskQuestionRequest {
   question: string;
   model?: string;
+  provider?: LlmProviderId;
   include_sources?: boolean;
+  pipeline?: RagPipelineId;
+  visual_mode?: VisualGenerationMode;
 }
 
 export interface AskQuestionResponse {
   answer: string;
+  request_id?: string | null;
   sources?: string[];
   model_used?: string;
+  provider_used?: string;
+  requested_provider?: string;
+  fallback_used?: boolean;
+  fallback_reason?: string | null;
   processing_time?: number;
+  pipeline_used?: RagPipelineId;
+  intelligent_trace?: IntelligentPipelineTrace | null;
+  visual?: VisualResult | null;
 }
 
 export interface UploadResponse {
@@ -87,6 +386,44 @@ export interface RuntimeProviderRow {
   status: string;
 }
 
+export interface PipelineObservabilityStats {
+  total_calls: number;
+  successful_calls: number;
+  failed_calls: number;
+  rate_limit_429_count: number;
+  fallback_count: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  total_tokens: number;
+  total_duration_ms: number;
+  last_provider_used?: string | null;
+  last_model_used?: string | null;
+  cache_hits: number;
+  cache_misses: number;
+  cache_hit_rate: number;
+}
+
+export interface ProviderRateStateRow {
+  max_concurrency: number;
+  in_flight: number;
+  total_calls: number;
+  successful_calls: number;
+  failed_calls: number;
+  rate_limit_429_count: number;
+  consecutive_429s: number;
+  cooldown_remaining_s: number;
+  last_retry_after_s?: number | null;
+  last_limit_source?: string | null;
+  rate_limit_headers?: Record<string, string>;
+}
+
+export interface LLMObservabilitySnapshot {
+  concurrency: Record<string, number>;
+  pipelines: Record<string, PipelineObservabilityStats>;
+  intelligent_roles: Record<string, PipelineObservabilityStats>;
+  providers: Record<string, ProviderRateStateRow>;
+}
+
 export interface RuntimeSummary {
   status: string;
   providers: number;
@@ -103,6 +440,7 @@ export interface RuntimeSummary {
   faiss_session_max_age_days?: number;
   total_pdf_uploads?: number;
   total_chat_completions?: number;
+  llm_observability?: LLMObservabilitySnapshot | null;
 }
 
 export interface APIError {
@@ -134,20 +472,32 @@ export interface AIModel {
  * Static model catalogue used as a client-side fallback before the backend
  * /models endpoint responds.  The ModelSelector also fetches live models.
  */
-/** Aligned with `backend/app/config.py` `AI_PROVIDERS` model IDs (free-tier first, 2026-08-08). */
+/** Aligned with `backend/app/config.py` `AI_PROVIDERS` verified live free model IDs. */
 export const AI_MODELS: AIModel[] = [
   {
     id: "openrouter/free",
     name: "OpenRouter Free Router",
     provider: "openrouter",
-    description: "Auto-picks an available :free model",
+    description: "Auto-picks a currently active :free model",
+    isDefault: true,
   },
   {
-    id: "openai/gpt-oss-20b:free",
-    name: "GPT-OSS 20B (free)",
+    id: "nvidia/nemotron-3.5-super-vl:free",
+    name: "Nemotron 3.5 Super VL (free)",
     provider: "openrouter",
-    description: "Default free OpenRouter model for RAG chat",
-    isDefault: true,
+    description: "NVIDIA Nemotron 3.5 free tier (1M context)",
+  },
+  {
+    id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    name: "Nemotron 3 Nano 30B (free)",
+    provider: "openrouter",
+    description: "Efficient NVIDIA reasoning free model",
+  },
+  {
+    id: "baidu/ernie-5.5-flash-preview:free",
+    name: "ERNIE 5.5 Flash (free)",
+    provider: "openrouter",
+    description: "Fast free model with structured JSON support",
   },
   {
     id: "google/gemma-4-26b-a4b-it:free",
@@ -156,16 +506,10 @@ export const AI_MODELS: AIModel[] = [
     description: "Google Gemma 4 via OpenRouter free tier",
   },
   {
-    id: "nvidia/nemotron-3-nano-30b-a3b:free",
-    name: "Nemotron 3 Nano 30B (free)",
+    id: "google/gemma-4-31b-it:free",
+    name: "Gemma 4 31B (free)",
     provider: "openrouter",
-    description: "Efficient NVIDIA free model",
-  },
-  {
-    id: "nvidia/nemotron-3-super-120b-a12b:free",
-    name: "Nemotron 3 Super 120B (free)",
-    provider: "openrouter",
-    description: "Larger NVIDIA free model",
+    description: "Larger Google Gemma 4 via OpenRouter free tier",
   },
   {
     id: "openai/gpt-oss-120b",

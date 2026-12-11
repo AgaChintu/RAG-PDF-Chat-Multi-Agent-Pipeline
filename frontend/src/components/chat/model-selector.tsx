@@ -11,7 +11,12 @@ import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Cpu, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { AI_MODELS, type AIModel } from "@/types";
+import {
+  AI_MODELS,
+  type AIModel,
+  type LlmProviderId,
+  type ProviderSummaryInfo,
+} from "@/types";
 import { API_ENDPOINTS, joinApiUrl } from "@/lib/constants";
 import {
   Tooltip,
@@ -19,9 +24,18 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
+export interface ModelCatalogPayload {
+  models: AIModel[];
+  defaultProvider?: string;
+  defaultModel?: string;
+  providers?: ProviderSummaryInfo[];
+}
+
 export interface ModelSelectorProps {
   value: string;
+  selectedProvider?: LlmProviderId;
   onChange: (model: AIModel) => void;
+  onCatalogLoaded?: (catalog: ModelCatalogPayload) => void;
   disabled?: boolean;
 }
 
@@ -35,7 +49,9 @@ const providerColor: Record<string, string> = {
 
 export function ModelSelector({
   value,
+  selectedProvider,
   onChange,
+  onCatalogLoaded,
   disabled = false,
 }: ModelSelectorProps) {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -44,8 +60,10 @@ export function ModelSelector({
   const [isMobileViewport, setIsMobileViewport] = React.useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const onCatalogLoadedRef = React.useRef(onCatalogLoaded);
+  onCatalogLoadedRef.current = onCatalogLoaded;
 
-  // Fetch available models from backend once
+  // Fetch available models & provider statuses from backend once
   React.useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -73,6 +91,20 @@ export function ModelSelector({
             }),
           );
           setModels(live);
+          onCatalogLoadedRef.current?.({
+            models: live,
+            defaultProvider:
+              typeof data.default_provider === "string"
+                ? data.default_provider
+                : undefined,
+            defaultModel:
+              typeof data.default_model === "string"
+                ? data.default_model
+                : undefined,
+            providers: Array.isArray(data.providers)
+              ? (data.providers as ProviderSummaryInfo[])
+              : undefined,
+          });
         }
       } catch {
         /* keep static fallback */
@@ -90,8 +122,15 @@ export function ModelSelector({
     return () => window.removeEventListener("resize", updateViewport);
   }, []);
 
-  const selected = models.find((m) => m.id === value) ?? models[0];
-  // Fallback ensures UI stays stable if persisted value is no longer offered.
+  const visibleModels = React.useMemo(() => {
+    if (!selectedProvider) return models;
+    const filtered = models.filter((m) => m.provider === selectedProvider);
+    return filtered.length > 0 ? filtered : models;
+  }, [models, selectedProvider]);
+
+  const selected =
+    visibleModels.find((m) => m.id === value) ?? visibleModels[0];
+  // Fallback ensures UI stays stable if persisted value belongs to another provider.
 
   React.useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -185,7 +224,7 @@ export function ModelSelector({
             style={{ top: isMobileViewport ? (menuTop ?? undefined) : undefined }}
           >
             <div className="p-1.5">
-              {models.map((model) => (
+              {visibleModels.map((model) => (
                 <button
                   key={model.id}
                   type="button"

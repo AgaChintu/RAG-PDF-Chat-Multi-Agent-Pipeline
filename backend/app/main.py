@@ -19,19 +19,28 @@ Educational walkthrough (read in order):
     3. The module-level ``app`` is what Uvicorn imports: ``uvicorn app.main:app``.
 """
 
+import os
+import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
+
+if __package__ in (None, ""):
+    # Allow direct execution (e.g. `python backend/app/main.py`) from any working directory.
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    __package__ = "app"
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
-from .routes import chat_router, health_router, runtime_summary_router, tunnel_router, upload_router
+from .routes import chat_router, health_router, runtime_summary_router, tunnel_router, upload_router, visuals_router
 from .routes.chat import set_llm_service
 from .routes.upload import set_services as set_upload_services
 from .services.faiss_session_cleanup import prune_stale_session_indexes
 from .services.llm_service import LLMService
 from .services.pdf_processor import PDFProcessor
 from .services.session_vector_registry import SessionVectorRegistry
+from .visual_generation import prune_stale_visual_sessions
 
 
 @asynccontextmanager
@@ -51,10 +60,11 @@ async def lifespan(app: FastAPI):
     pdf_processor = PDFProcessor()
     # Disk hygiene: remove stale session index dirs before accepting traffic (see faiss_session_cleanup).
     stale, junk = prune_stale_session_indexes()
+    stale_visuals = prune_stale_visual_sessions()
     if settings.faiss_session_max_age_days > 0:
         print(
             f"   FAISS session disk cleanup (>{settings.faiss_session_max_age_days}d mtime): "
-            f"{stale} stale, {junk} junk dirs removed"
+            f"{stale} stale, {junk} junk dirs removed; stale visual sessions removed: {stale_visuals}"
         )
     else:
         print("   FAISS session disk cleanup: disabled (FAISS_SESSION_MAX_AGE_DAYS=0)")
@@ -132,6 +142,7 @@ def create_app() -> FastAPI:
     app.include_router(runtime_summary_router)
     app.include_router(upload_router)
     app.include_router(chat_router)
+    app.include_router(visuals_router)
     app.include_router(tunnel_router)
     
     return app
@@ -143,9 +154,13 @@ app = create_app()
 
 if __name__ == "__main__":
     import uvicorn
+
+    backend_dir = Path(__file__).resolve().parent.parent
+    os.chdir(backend_dir)
     uvicorn.run(
         "app.main:app",
         host="0.0.0.0",
         port=8000,
-        reload=True
+        reload=True,
+        app_dir=str(backend_dir),
     )
