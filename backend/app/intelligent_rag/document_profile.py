@@ -39,6 +39,21 @@ def clear_document_profile_cache() -> None:
         _PROFILE_MEM_CACHE.clear()
         _HEURISTIC_UPGRADE_COOLDOWN.clear()
 
+
+def invalidate_session_profile(session_id: str, profile_path: str | None = None) -> None:
+    """Invalidate cached document profiles for a specific session (RAM and optional disk file)."""
+    sid = session_id.strip()
+    with _CACHE_LOCK:
+        stale_keys = [key for key in _PROFILE_MEM_CACHE if key[0] == sid]
+        for key in stale_keys:
+            _PROFILE_MEM_CACHE.pop(key, None)
+        _HEURISTIC_UPGRADE_COOLDOWN.pop(sid, None)
+    if profile_path and os.path.isfile(profile_path):
+        try:
+            os.remove(profile_path)
+        except OSError as exc:
+            logger.debug("Could not remove stale profile %s: %s", profile_path, exc)
+
 _MAX_PROFILE_EXCERPT_CHARS = 7500
 _PROFILE_TIMEOUT_S = 20.0
 
@@ -154,13 +169,20 @@ class DocumentProfileService:
     ) -> DocumentProfile:
         """Fast deterministic profile fallback requiring zero LLM calls."""
         pages = {
-            doc.metadata.get("page")
-            for doc in chunks
-            if doc.metadata.get("page") is not None
+            c.metadata.get("page")
+            for c in chunks
+            if c.metadata.get("page") is not None and str(c.metadata.get("page")).isdigit()
         }
         all_text = "\n".join(c.page_content for c in chunks[:20])
         headings: list[str] = []
         seen_h: set[str] = set()
+        for c in chunks:
+            sec = str(c.metadata.get("section_title") or "").strip()
+            if sec and sec.lower() not in seen_h:
+                seen_h.add(sec.lower())
+                headings.append(sec)
+                if len(headings) >= 12:
+                    break
         for line in all_text.splitlines():
             clean = line.strip()
             if (
@@ -172,7 +194,7 @@ class DocumentProfileService:
                 if key not in seen_h:
                     seen_h.add(key)
                     headings.append(clean)
-                if len(headings) >= 10:
+                if len(headings) >= 12:
                     break
 
         dates_nums = _str_list(
@@ -350,10 +372,27 @@ class DocumentProfileService:
         if not chunks:
             return cached, False
 
-        file_name = str(
-            chunks[0].metadata.get("source_file")
-            or os.path.basename(str(chunks[0].metadata.get("source") or "document.pdf"))
-        )
+        doc_names: list[str] = []
+        seen_names: set[str] = set()
+        for chunk in chunks:
+            name = str(
+                chunk.metadata.get("document_name")
+                or chunk.metadata.get("source_file")
+                or os.path.basename(str(chunk.metadata.get("source") or ""))
+            ).strip()
+            if name and name not in seen_names:
+                seen_names.add(name)
+                doc_names.append(name)
+
+        if not doc_names:
+            file_name = "document.pdf"
+        elif len(doc_names) == 1:
+            file_name = doc_names[0]
+        elif len(doc_names) <= 3:
+            file_name = ", ".join(doc_names)
+        else:
+            file_name = f"{', '.join(doc_names[:3])} (+{len(doc_names) - 3} more)"
+
         return self.build_and_cache_profile(
             vector_service=vector_service,
             chunks=chunks,

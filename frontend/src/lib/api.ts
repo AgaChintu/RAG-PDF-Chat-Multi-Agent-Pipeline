@@ -12,6 +12,7 @@
 
 import { API_ENDPOINTS, joinApiUrl } from "./constants";
 import { getChatApiSessionId, isValidChatApiSessionId } from "./chat-session";
+import { getAuthHeaders } from "./auth-session";
 import {
   consumeSseStream,
   type StreamCallbacks,
@@ -20,9 +21,22 @@ import {
 import type {
   AskQuestionRequest,
   AskQuestionResponse,
+  AuthSessionResponse,
+  AuthStatusResponse,
+  ChatExportRequest,
+  CommandListResponse,
+  CommandPreviewRequest,
+  CommandPreviewResponse,
   CompareResponse,
+  CreateCommandRequest,
+  DeleteDocumentResponse,
+  ExportFormat,
+  ImportCommandsResponse,
   LlmProviderId,
   RagPipelineId,
+  SessionDocumentsResponse,
+  SlashCommandItem,
+  UpdateCommandRequest,
   UploadResponse,
   StatusResponse,
   APIError,
@@ -57,7 +71,10 @@ function withSessionHeaders(init?: RequestInit): RequestInit {
       "missing_session_id",
     );
   }
-  const merged: Record<string, string> = { "X-Chat-Session-Id": sid };
+  const merged: Record<string, string> = {
+    ...getAuthHeaders(),
+    "X-Chat-Session-Id": sid,
+  };
   const inHeaders = init?.headers;
   if (inHeaders instanceof Headers) {
     inHeaders.forEach((v, k) => {
@@ -71,6 +88,38 @@ function withSessionHeaders(init?: RequestInit): RequestInit {
     }
   }
   return { ...init, headers: merged };
+}
+
+function parseBackendErrorPayload(
+  raw: unknown,
+  status: number,
+): { message: string; category?: string } {
+  const errObj = (raw && typeof raw === "object" ? raw : {}) as {
+    detail?: string | { detail?: string; error_category?: string; message?: string };
+    error_category?: string;
+    failed_providers?: string[];
+  };
+  let detailStr = `HTTP error ${status}`;
+  let nestedCategory = errObj.error_category;
+  if (typeof errObj.detail === "string") {
+    detailStr = errObj.detail;
+  } else if (errObj.detail && typeof errObj.detail === "object") {
+    detailStr =
+      errObj.detail.detail ||
+      errObj.detail.message ||
+      JSON.stringify(errObj.detail);
+    nestedCategory = nestedCategory || errObj.detail.error_category;
+  }
+  const provTag =
+    errObj.failed_providers && errObj.failed_providers.length > 0
+      ? `[${errObj.failed_providers.join(", ")} · HTTP ${status}] `
+      : status >= 400
+        ? `[HTTP ${status}] `
+        : "";
+  return {
+    message: `${provTag}${detailStr}`,
+    category: nestedCategory || detailStr,
+  };
 }
 
 /**
@@ -92,17 +141,8 @@ async function fetchWithErrorHandling<T>(
       } = await response.json().catch(() => ({
         detail: `HTTP error ${response.status}`,
       }));
-      const provTag =
-        errorData.failed_providers && errorData.failed_providers.length > 0
-          ? `[${errorData.failed_providers.join(", ")} · HTTP ${response.status}] `
-          : response.status >= 400
-            ? `[HTTP ${response.status}] `
-            : "";
-      throw new ApiError(
-        `${provTag}${errorData.detail}`,
-        response.status,
-        errorData.error_category || errorData.detail,
-      );
+      const parsed = parseBackendErrorPayload(errorData, response.status);
+      throw new ApiError(parsed.message, response.status, parsed.category);
     }
 
     const data = (await response.json()) as T;
@@ -150,15 +190,21 @@ export function streamQuestion(
       );
 
       if (!response.ok || !response.body) {
-        const err = await response.json().catch(() => ({
+        const rawErr = await response.json().catch(() => ({
           detail: "Unable to generate a response right now. Please try again.",
         }));
+        const parsed = parseBackendErrorPayload(rawErr, response.status);
+        const err = (rawErr && typeof rawErr === "object" ? rawErr : {}) as {
+          error_category?: string;
+          failed_providers?: string[];
+          retry_after_seconds?: number | null;
+        };
         callbacks.onError(
-          err.detail ??
+          parsed.message ||
             "Unable to generate a response right now. Please try again.",
           {
             partial_received: false,
-            error_category: err.error_category || "http_error",
+            error_category: parsed.category || err.error_category || "http_error",
             failed_providers: Array.isArray(err.failed_providers)
               ? err.failed_providers
               : undefined,
@@ -205,16 +251,93 @@ export const api = {
   },
 
   async uploadPDF(file: File): Promise<UploadResponse> {
-    const formData = new FormData();
-    formData.append("file", file);
+    return this.uploadDocuments([file]);
+  },
 
-    return fetchWithErrorHandling<UploadResponse>(
-      joinApiUrl(API_ENDPOINTS.UPLOAD),
-      {
-        method: "POST",
-        body: formData,
-      },
+  async uploadDocuments(
+    files: File[],
+    replace = false,
+  ): Promise<UploadResponse> {
+    const formData = new FormData();
+    for (const file of files) {
+      formData.append("files", file);
+    }
+
+    const url = replace
+      ? `${joinApiUrl(API_ENDPOINTS.UPLOAD)}?replace=true`
+      : joinApiUrl(API_ENDPOINTS.UPLOAD);
+
+    return fetchWithErrorHandling<UploadResponse>(url, {
+      method: "POST",
+      body: formData,
+    });
+  },
+
+  async getDocuments(): Promise<SessionDocumentsResponse> {
+    return fetchWithErrorHandling<SessionDocumentsResponse>(
+      joinApiUrl(API_ENDPOINTS.DOCUMENTS),
     );
+  },
+
+  async deleteDocument(documentId: string): Promise<DeleteDocumentResponse> {
+    return fetchWithErrorHandling<DeleteDocumentResponse>(
+      `${joinApiUrl(API_ENDPOINTS.DOCUMENTS)}/${encodeURIComponent(documentId)}`,
+      { method: "DELETE" },
+    );
+  },
+
+  async clearDocuments(): Promise<SessionDocumentsResponse> {
+    return fetchWithErrorHandling<SessionDocumentsResponse>(
+      joinApiUrl(API_ENDPOINTS.DOCUMENTS),
+      { method: "DELETE" },
+    );
+  },
+
+  /**
+   * Export selected conversation Q&A exchanges as formatted A4 PDF or editable DOCX.
+   */
+  async exportChatDocument(
+    format: ExportFormat,
+    payload: ChatExportRequest,
+  ): Promise<{ blob: Blob; filename: string }> {
+    const endpoint =
+      format === "docx" ? API_ENDPOINTS.EXPORT_DOCX : API_ENDPOINTS.EXPORT_PDF;
+    let response: Response;
+    try {
+      response = await fetch(
+        joinApiUrl(endpoint),
+        withSessionHeaders({
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...payload, format }),
+        }),
+      );
+    } catch {
+      throw new ApiError(
+        "Network error while exporting conversation. Check if the backend server is running.",
+        0,
+        "Connection failed",
+      );
+    }
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({
+        detail: `Export failed with HTTP ${response.status}`,
+      }));
+      throw new ApiError(
+        errorData.detail || `Export failed (HTTP ${response.status})`,
+        response.status,
+        errorData.error_category || errorData.detail,
+      );
+    }
+
+    const blob = await response.blob();
+    const disp = response.headers.get("content-disposition") || "";
+    const match = /filename="?([^";\n]+)"?/i.exec(disp);
+    const filename =
+      (match && match[1]?.trim()) ||
+      `chat-export-${Date.now()}.${format}`;
+    return { blob, filename };
   },
 
   /**
@@ -227,8 +350,19 @@ export const api = {
     pipeline?: RagPipelineId,
     provider?: LlmProviderId,
     visualMode?: VisualGenerationMode,
+    commandOpts?: Pick<
+      AskQuestionRequest,
+      | "command_id"
+      | "command_name"
+      | "command_payload"
+      | "command_variables"
+      | "conversation_history"
+    >,
   ): Promise<AskQuestionResponse> {
-    const requestBody: AskQuestionRequest = { question };
+    const requestBody: AskQuestionRequest = {
+      question,
+      ...(commandOpts ?? {}),
+    };
     if (model) requestBody.model = model;
     if (provider) requestBody.provider = provider;
     if (includeSources) requestBody.include_sources = true;
@@ -262,8 +396,20 @@ export const api = {
     includeSources = true,
     provider?: LlmProviderId,
     visualMode?: VisualGenerationMode,
+    commandOpts?: Pick<
+      AskQuestionRequest,
+      | "command_id"
+      | "command_name"
+      | "command_payload"
+      | "command_variables"
+      | "conversation_history"
+    >,
   ): Promise<CompareResponse> {
-    const requestBody: AskQuestionRequest = { question, include_sources: includeSources };
+    const requestBody: AskQuestionRequest = {
+      question,
+      include_sources: includeSources,
+      ...(commandOpts ?? {}),
+    };
     if (model) requestBody.model = model;
     if (provider) requestBody.provider = provider;
     if (visualMode) requestBody.visual_mode = visualMode;
@@ -274,6 +420,168 @@ export const api = {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestBody),
+      },
+    );
+  },
+
+  // -------------------------------------------------------------------------
+  // Supabase Auth & Cloud Slash Commands
+  // -------------------------------------------------------------------------
+
+  async getAuthStatus(): Promise<AuthStatusResponse> {
+    return fetchWithErrorHandling<AuthStatusResponse>(
+      joinApiUrl(API_ENDPOINTS.AUTH_STATUS),
+    );
+  },
+
+  async signUp(email: string, password: string): Promise<AuthSessionResponse> {
+    return fetchWithErrorHandling<AuthSessionResponse>(
+      joinApiUrl(API_ENDPOINTS.AUTH_SIGNUP),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      },
+    );
+  },
+
+  async login(email: string, password: string): Promise<AuthSessionResponse> {
+    return fetchWithErrorHandling<AuthSessionResponse>(
+      joinApiUrl(API_ENDPOINTS.AUTH_LOGIN),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      },
+    );
+  },
+
+  async refreshAuthSession(refreshToken: string): Promise<AuthSessionResponse> {
+    return fetchWithErrorHandling<AuthSessionResponse>(
+      joinApiUrl(API_ENDPOINTS.AUTH_REFRESH),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      },
+    );
+  },
+
+  async logout(): Promise<{ message: string }> {
+    return fetchWithErrorHandling<{ message: string }>(
+      joinApiUrl(API_ENDPOINTS.AUTH_LOGOUT),
+      { method: "POST" },
+    );
+  },
+
+  async listCommands(params?: {
+    search?: string;
+    category?: string;
+    favoriteOnly?: boolean;
+    seedIfEmpty?: boolean;
+  }): Promise<CommandListResponse> {
+    const qs = new URLSearchParams();
+    if (params?.search) qs.set("q", params.search);
+    if (params?.category) qs.set("category", params.category);
+    if (params?.favoriteOnly) qs.set("favorites_only", "true");
+    if (params?.seedIfEmpty) qs.set("seed_if_empty", "true");
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return fetchWithErrorHandling<CommandListResponse>(
+      `${joinApiUrl(API_ENDPOINTS.COMMANDS)}${suffix}`,
+    );
+  },
+
+  async createCommand(req: CreateCommandRequest): Promise<SlashCommandItem> {
+    return fetchWithErrorHandling<SlashCommandItem>(
+      joinApiUrl(API_ENDPOINTS.COMMANDS),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(req),
+      },
+    );
+  },
+
+  async updateCommand(
+    id: string,
+    req: UpdateCommandRequest,
+  ): Promise<SlashCommandItem> {
+    return fetchWithErrorHandling<SlashCommandItem>(
+      `${joinApiUrl(API_ENDPOINTS.COMMANDS)}/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(req),
+      },
+    );
+  },
+
+  async deleteCommand(id: string): Promise<{ deleted: boolean; id: string }> {
+    return fetchWithErrorHandling<{ deleted: boolean; id: string }>(
+      `${joinApiUrl(API_ENDPOINTS.COMMANDS)}/${encodeURIComponent(id)}`,
+      { method: "DELETE" },
+    );
+  },
+
+  async duplicateCommand(
+    id: string,
+    newName?: string,
+  ): Promise<SlashCommandItem> {
+    return fetchWithErrorHandling<SlashCommandItem>(
+      `${joinApiUrl(API_ENDPOINTS.COMMANDS)}/${encodeURIComponent(id)}/duplicate`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newName ? { new_name: newName } : {}),
+      },
+    );
+  },
+
+  async toggleCommandFavorite(id: string): Promise<SlashCommandItem> {
+    return fetchWithErrorHandling<SlashCommandItem>(
+      `${joinApiUrl(API_ENDPOINTS.COMMANDS)}/${encodeURIComponent(id)}/favorite`,
+      { method: "POST" },
+    );
+  },
+
+  async previewCommand(
+    req: CommandPreviewRequest,
+  ): Promise<CommandPreviewResponse> {
+    return fetchWithErrorHandling<CommandPreviewResponse>(
+      joinApiUrl(API_ENDPOINTS.COMMANDS_PREVIEW),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(req),
+      },
+    );
+  },
+
+  async exportCommandsJson(): Promise<Blob> {
+    const response = await fetch(
+      joinApiUrl(API_ENDPOINTS.COMMANDS_EXPORT),
+      withSessionHeaders({ method: "GET" }),
+    );
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({
+        detail: `HTTP error ${response.status}`,
+      }));
+      const parsed = parseBackendErrorPayload(errData, response.status);
+      throw new ApiError(parsed.message, response.status, parsed.category);
+    }
+    return response.blob();
+  },
+
+  async importCommandsJson(
+    entries: Array<Record<string, unknown>>,
+    duplicate_strategy: "inspect" | "skip" | "replace" | "rename",
+  ): Promise<ImportCommandsResponse> {
+    return fetchWithErrorHandling<ImportCommandsResponse>(
+      joinApiUrl(API_ENDPOINTS.COMMANDS_IMPORT),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commands: entries, duplicate_strategy }),
       },
     );
   },

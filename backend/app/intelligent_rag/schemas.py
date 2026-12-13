@@ -78,8 +78,11 @@ class RetrievedChunkRecord(BaseModel):
     chunk_id: str
     document_id: str
     file_name: str
-    page: int
-    display_page: int
+    document_type: str = "pdf"
+    page: int = 0
+    display_page: int = 0
+    location_label: str | None = None
+    section_title: str | None = None
     chunk_index: int
     text: str
     raw_scores: list[float] = Field(default_factory=list)

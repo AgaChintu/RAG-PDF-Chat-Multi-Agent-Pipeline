@@ -21,11 +21,22 @@ import uuid
 from collections.abc import AsyncGenerator
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header, HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from ..agents.base_agent import AgentResult
 from ..agents.pipeline import AgentPipeline
+from ..commands import (
+    SupabaseAuthError,
+    SupabaseCommandRepository,
+    SupabaseConfigError,
+    SupabaseUpstreamError,
+    assemble_command_execution,
+    parse_slash_input,
+    validate_supabase_config,
+)
 from ..intelligent_rag.orchestrator import IntelligentRAGOrchestrator
 from ..models import (
     AgentStepInfo,
@@ -181,29 +192,176 @@ def _structured_ask_error_response(
     )
 
 
+def _extract_bearer_token(authorization: str | None) -> str:
+    raw = (authorization or "").strip()
+    if raw.lower().startswith("bearer "):
+        return raw[7:].strip()
+    return ""
+
+
+def _resolve_chat_command(
+    *,
+    request: QuestionRequest | CompareRequest,
+    vector_service: VectorStoreService,
+    authorization: str | None,
+) -> tuple[str, str | None, bool, bool, str | None]:
+    """Resolve optional slash command (Supabase cloud or Guest template) into prompt parameters.
+
+    Returns ``(effective_question, custom_instructions, effective_include_sources,
+    require_docs, command_used)``.
+    """
+    parsed = parse_slash_input(request.question)
+    has_explicit_cmd = bool(request.command_id or request.command_name or request.command_payload)
+    if not has_explicit_cmd and parsed is None:
+        return request.question, None, request.include_sources, True, None
+
+    cmd_name_lookup = (request.command_name or (parsed[0] if parsed else "") or "").strip().lower()
+    raw_input = parsed[1] if (parsed and (not cmd_name_lookup or parsed[0] == cmd_name_lookup)) else request.question
+
+    doc_names = [
+        str(d.get("file_name") or "").strip()
+        for d in (vector_service.list_documents() if vector_service.is_ready else [])
+        if d.get("file_name")
+    ]
+
+    token = _extract_bearer_token(authorization)
+    resolved_item = None
+
+    if token and not request.command_payload:
+        configured, _ = validate_supabase_config()
+        if configured:
+            repo = SupabaseCommandRepository()
+            try:
+                user = repo.verify_user(token)
+                if request.command_id:
+                    resolved_item = repo.get_by_id(
+                        access_token=token,
+                        user_id=user.id,
+                        command_id=request.command_id,
+                    )
+                if resolved_item is None and cmd_name_lookup:
+                    resolved_item = repo.get_by_name(
+                        access_token=token,
+                        user_id=user.id,
+                        name=cmd_name_lookup,
+                    )
+            except SupabaseAuthError as exc:
+                raise HTTPException(status_code=401, detail=str(exc)) from exc
+            except SupabaseConfigError as exc:
+                raise HTTPException(status_code=503, detail=str(exc)) from exc
+            except SupabaseUpstreamError as exc:
+                raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+            if resolved_item is None and (request.command_id or request.command_name or parsed):
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"Slash command '{cmd_name_lookup or request.command_id}' was not found.",
+                )
+
+    if resolved_item is not None:
+        assembled = assemble_command_execution(
+            command_name=resolved_item.name,
+            instructions=resolved_item.instructions,
+            configuration=resolved_item.configuration,
+            raw_input=raw_input,
+            variable_values=request.command_variables,
+            recent_history=request.conversation_history,
+            document_names=doc_names,
+            include_documents_summary=resolved_item.configuration.include_uploaded_docs,
+        )
+        if assembled.missing_required_variables:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "detail": (
+                        f"Missing required variable(s) for {resolved_item.name}: "
+                        + ", ".join(assembled.missing_required_variables)
+                    ),
+                    "error_category": "missing_command_variables",
+                    "command_name": resolved_item.name,
+                    "missing_variables": assembled.missing_required_variables,
+                },
+            )
+        if token:
+            try:
+                SupabaseCommandRepository().record_execution(
+                    access_token=token,
+                    user_id=resolved_item.user_id,
+                    command_id=resolved_item.id,
+                )
+            except Exception:
+                pass
+        return (
+            assembled.effective_question,
+            assembled.custom_instructions,
+            bool(request.include_sources or assembled.include_citations),
+            assembled.include_uploaded_docs,
+            resolved_item.name,
+        )
+
+    if request.command_payload is not None:
+        cp = request.command_payload
+        assembled = assemble_command_execution(
+            command_name=cp.name,
+            instructions=cp.instructions,
+            configuration=cp.configuration,
+            raw_input=raw_input,
+            variable_values=request.command_variables,
+            recent_history=request.conversation_history,
+            document_names=doc_names,
+            include_documents_summary=cp.configuration.include_uploaded_docs,
+        )
+        if assembled.missing_required_variables:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "detail": (
+                        f"Missing required variable(s) for {cp.name}: "
+                        + ", ".join(assembled.missing_required_variables)
+                    ),
+                    "error_category": "missing_command_variables",
+                    "command_name": cp.name,
+                    "missing_variables": assembled.missing_required_variables,
+                },
+            )
+        return (
+            assembled.effective_question,
+            assembled.custom_instructions,
+            bool(request.include_sources or assembled.include_citations),
+            assembled.include_uploaded_docs,
+            cp.name,
+        )
+
+    return request.question, None, request.include_sources, True, None
+
+
 @router.post("/ask", response_model=AnswerResponse)
 async def ask_question(
     request: QuestionRequest,
     _: None = Depends(check_ask_rate_limit),  # underscore = "fire-and-forget" dependency side effect only
+    authorization: Annotated[str | None, Header()] = None,
     vector_service: VectorStoreService = Depends(get_vector_service),
     llm_service: LLMService = Depends(get_llm_service),
 ):
     """
-    Ask a question about the uploaded PDF.
-
-    Uses the full 7-agent RAG pipeline:
-    1. Extractor      – Retrieves relevant chunks
-    2. Analyzer        – Filters low-quality / duplicates
-    3. Preprocessor    – Cleans & normalizes text
-    4. Optimizer       – Reorders / trims to token budget
-    5. Synthesizer     – Generates answer via LLM
-    6. Validator       – Quality-checks the answer
-    7. Assembler       – Packages structured output
+    Ask a question about uploaded documents or execute a custom slash command.
     """
-    if not vector_service.is_ready:
+    (
+        eff_question,
+        custom_instructions,
+        eff_include_sources,
+        require_docs,
+        command_used,
+    ) = _resolve_chat_command(
+        request=request,
+        vector_service=vector_service,
+        authorization=authorization,
+    )
+
+    if require_docs and not vector_service.is_ready:
         raise HTTPException(
             status_code=400,
-            detail="No PDF has been loaded. Please upload a PDF first.",
+            detail="No documents have been loaded. Please upload a PDF or Word (.docx) document first.",
         )
 
     request_id = str(uuid.uuid4())[:12]
@@ -211,13 +369,48 @@ async def ask_question(
     t_req = time.perf_counter()
 
     try:
+        if custom_instructions and not require_docs:
+            t_llm = time.perf_counter()
+            res = llm_service.generate_answer_with_meta(
+                question=eff_question,
+                context_docs=[],
+                model=request.model,
+                selected_provider=request.provider,
+                request_id=request_id,
+                custom_instructions=custom_instructions,
+            )
+            increment_chat_completions()
+            visual = _schedule_downstream_visual(
+                request_id=request_id,
+                vector_service=vector_service,
+                pipeline=request.pipeline,
+                final_answer=res.content,
+                citations=None,
+                visual_mode=request.visual_mode,
+            )
+            return AnswerResponse(
+                answer=res.content,
+                request_id=request_id,
+                model_used=res.model_used,
+                provider_used=res.provider,
+                requested_provider=res.requested_provider,
+                fallback_used=res.fallback_used,
+                fallback_reason=res.fallback_reason,
+                sources=None,
+                processing_time=round(time.perf_counter() - t_llm, 3),
+                pipeline_used=request.pipeline,
+                command_used=command_used,
+                visual=visual,
+            )
+
         if request.pipeline == "intelligent":
             orchestrator = IntelligentRAGOrchestrator(vector_service, llm_service)
             intel_res = orchestrator.run(
-                question=request.question,
+                question=eff_question,
                 model=request.model,
                 provider=request.provider,
-                include_sources=request.include_sources,
+                include_sources=eff_include_sources,
+                custom_instructions=custom_instructions,
             )
             if not intel_res.success or not intel_res.answer.strip():
                 err_cat = "empty_response" if intel_res.success else (intel_res.error_category or "pipeline_error")
@@ -279,18 +472,20 @@ async def ask_question(
                 fallback_used=intel_res.fallback_used,
                 fallback_reason=intel_res.fallback_reason,
                 processing_time=intel_res.processing_time,
-                sources=intel_res.sources if request.include_sources else None,
+                sources=intel_res.sources if eff_include_sources else None,
                 pipeline_used="intelligent",
+                command_used=command_used,
                 intelligent_trace=intel_res.trace,
                 visual=visual,
             )
 
         pipeline = AgentPipeline(vector_service, llm_service)
         result = pipeline.run(
-            question=request.question,
+            question=eff_question,
             model=request.model,
             provider=request.provider,
-            include_sources=request.include_sources,
+            include_sources=eff_include_sources,
+            custom_instructions=custom_instructions,
         )
 
         if not result.success or not (result.answer or "").strip():
@@ -358,8 +553,9 @@ async def ask_question(
             fallback_used=result.fallback_used,
             fallback_reason=result.fallback_reason,
             processing_time=result.processing_time,
-            sources=result.sources,
+            sources=result.sources if eff_include_sources else None,
             pipeline_used="existing",
+            command_used=command_used,
             visual=visual,
         )
 
@@ -428,6 +624,9 @@ async def _stream_pipeline(
     llm_service: LLMService,
     provider: str | None = None,
     visual_mode: VisualGenerationMode | None = None,
+    custom_instructions: str | None = None,
+    include_uploaded_docs: bool = True,
+    command_used: str | None = None,
 ) -> AsyncGenerator[str, None]:
     """Yield SSE events as the pipeline progresses."""
     start = time.time()
@@ -454,45 +653,50 @@ async def _stream_pipeline(
             "include_sources": include_sources,
             "retrieval_k": pipeline.retrieval_k,
             "request_id": request_id,
+            "custom_instructions": custom_instructions,
         }
         results: list[AgentResult] = []
         total_ms = 0.0
+        retrieval_ms = 0.0
 
-        # 1) Extractor
-        ok, chunks, ms, err = pipeline._step(pipeline.extractor, question, context, results)
-        total_ms += ms
-        if not ok:
-            yield sse("error", {"message": err or "Extractor failed", "partial_received": False})
-            return
-        retrieval_ms = ms
+        if include_uploaded_docs:
+            # 1) Extractor
+            ok, chunks, ms, err = pipeline._step(pipeline.extractor, question, context, results)
+            total_ms += ms
+            if not ok:
+                yield sse("error", {"message": err or "Extractor failed", "partial_received": False})
+                return
+            retrieval_ms = ms
 
-        # 2) Analyzer
-        ok, filtered, ms, err = pipeline._step(pipeline.analyzer, chunks, context, results)
-        total_ms += ms
-        if not ok:
-            yield sse("error", {"message": err or "Analyzer failed", "partial_received": False})
-            return
+            # 2) Analyzer
+            ok, filtered, ms, err = pipeline._step(pipeline.analyzer, chunks, context, results)
+            total_ms += ms
+            if not ok:
+                yield sse("error", {"message": err or "Analyzer failed", "partial_received": False})
+                return
 
-        # 3) Preprocessor
-        ok, cleaned, ms, err = pipeline._step(
-            pipeline.preprocessor, filtered, context, results
-        )
-        total_ms += ms
-        if not ok:
-            yield sse("error", {"message": err or "Preprocessor failed", "partial_received": False})
-            return
+            # 3) Preprocessor
+            ok, cleaned, ms, err = pipeline._step(
+                pipeline.preprocessor, filtered, context, results
+            )
+            total_ms += ms
+            if not ok:
+                yield sse("error", {"message": err or "Preprocessor failed", "partial_received": False})
+                return
 
-        # 4) Optimizer
-        ok, optimised_pair, ms, err = pipeline._step(
-            pipeline.optimizer, (question, cleaned), context, results
-        )
-        total_ms += ms
-        if not ok:
-            yield sse("error", {"message": err or "Optimizer failed", "partial_received": False})
-            return
+            # 4) Optimizer
+            ok, optimised_pair, ms, err = pipeline._step(
+                pipeline.optimizer, (question, cleaned), context, results
+            )
+            total_ms += ms
+            if not ok:
+                yield sse("error", {"message": err or "Optimizer failed", "partial_received": False})
+                return
+            stream_question, optimised_chunks = optimised_pair
+        else:
+            stream_question, optimised_chunks = question, []
 
         # 5) Synthesizer (true provider token stream)
-        stream_question, optimised_chunks = optimised_pair
         t_llm = time.perf_counter()
         fallback_used = False
         fallback_reason: str | None = None
@@ -502,6 +706,7 @@ async def _stream_pipeline(
             model=model,
             selected_provider=provider,
             request_id=request_id,
+            custom_instructions=custom_instructions,
         ):
             if event.get("type") == "token":
                 content = event.get("content", "")
@@ -543,35 +748,38 @@ async def _stream_pipeline(
         context["model_used"] = model_used
         context["answer_length"] = len(answer)
 
-        # 6) Validator
-        ok, validated, ms, err = pipeline._step(pipeline.validator, answer, context, results)
-        total_ms += ms
-        if not ok:
-            yield sse(
-                "error",
-                {
-                    "message": err or "Validator failed",
-                    "partial_received": bool(answer.strip()),
-                    "error_category": "validation_error",
-                },
-            )
-            return
+        # 6) Validator & 7) Assembler
+        if include_uploaded_docs:
+            ok, validated, ms, err = pipeline._step(pipeline.validator, answer, context, results)
+            total_ms += ms
+            if not ok:
+                yield sse(
+                    "error",
+                    {
+                        "message": err or "Validator failed",
+                        "partial_received": bool(answer.strip()),
+                        "error_category": "validation_error",
+                    },
+                )
+                return
 
-        # 7) Assembler
-        ok, assembled, ms, err = pipeline._step(
-            pipeline.assembler, validated, context, results
-        )
-        total_ms += ms
-        if not ok:
-            yield sse(
-                "error",
-                {
-                    "message": err or "Assembler failed",
-                    "partial_received": bool(answer.strip()),
-                    "error_category": "assembler_error",
-                },
+            ok, assembled, ms, err = pipeline._step(
+                pipeline.assembler, validated, context, results
             )
-            return
+            total_ms += ms
+            if not ok:
+                yield sse(
+                    "error",
+                    {
+                        "message": err or "Assembler failed",
+                        "partial_received": bool(answer.strip()),
+                        "error_category": "assembler_error",
+                    },
+                )
+                return
+        else:
+            validated = answer
+            assembled = {"answer": answer, "model_used": model_used, "sources": None}
 
         increment_chat_completions()
         logger.info(
@@ -613,8 +821,9 @@ async def _stream_pipeline(
             "processing_time": round(total_ms / 1000, 3)
             if total_ms > 0
             else round(time.time() - start, 3),
-            "sources": assembled.get("sources"),
+            "sources": assembled.get("sources") if include_uploaded_docs else None,
             "pipeline_used": "existing",
+            "command_used": command_used,
         }
         if visual is not None:
             done_payload["visual"] = visual.model_dump()
@@ -656,6 +865,8 @@ async def _stream_intelligent_pipeline(
     llm_service: LLMService,
     provider: str | None = None,
     visual_mode: VisualGenerationMode | None = None,
+    custom_instructions: str | None = None,
+    command_used: str | None = None,
 ) -> AsyncGenerator[str, None]:
     """Yield SSE events for Pipeline 2 (Intelligent RAG)."""
 
@@ -671,6 +882,7 @@ async def _stream_intelligent_pipeline(
             model=model,
             provider=provider,
             include_sources=include_sources,
+            custom_instructions=custom_instructions,
         ):
             name = ev["event"]
             payload = ev["data"]
@@ -704,6 +916,8 @@ async def _stream_intelligent_pipeline(
                 )
                 if isinstance(payload, dict):
                     payload["request_id"] = req_id
+                    if command_used:
+                        payload["command_used"] = command_used
                     if visual is not None:
                         payload["visual"] = visual.model_dump()
             yield sse(name, payload)
@@ -729,43 +943,56 @@ async def _stream_intelligent_pipeline(
 async def ask_question_stream(
     request: QuestionRequest,
     _: None = Depends(check_ask_rate_limit),
+    authorization: Annotated[str | None, Header()] = None,
     vector_service: VectorStoreService = Depends(get_vector_service),
     llm_service: LLMService = Depends(get_llm_service),
 ):
     """
     SSE streaming variant of /ask.
-
-    Events emitted:
-    - status  – pipeline progress info
-    - token   – incremental answer text
-    - done    – final metadata (model_used, processing_time, sources)
-    - error   – if something goes wrong
     """
-    if not vector_service.is_ready:
+    (
+        eff_question,
+        custom_instructions,
+        eff_include_sources,
+        require_docs,
+        command_used,
+    ) = _resolve_chat_command(
+        request=request,
+        vector_service=vector_service,
+        authorization=authorization,
+    )
+
+    if require_docs and not vector_service.is_ready:
         raise HTTPException(
             status_code=400,
-            detail="No PDF has been loaded. Please upload a PDF first.",
+            detail="No documents have been loaded. Please upload a PDF or Word (.docx) document first.",
         )
 
+    use_intel = request.pipeline == "intelligent" and require_docs
     generator = (
         _stream_intelligent_pipeline(
-            question=request.question,
+            question=eff_question,
             model=request.model,
             provider=request.provider,
-            include_sources=request.include_sources,
+            include_sources=eff_include_sources,
             vector_service=vector_service,
             llm_service=llm_service,
             visual_mode=request.visual_mode,
+            custom_instructions=custom_instructions,
+            command_used=command_used,
         )
-        if request.pipeline == "intelligent"
+        if use_intel
         else _stream_pipeline(
-            question=request.question,
+            question=eff_question,
             model=request.model,
             provider=request.provider,
-            include_sources=request.include_sources,
+            include_sources=eff_include_sources,
             vector_service=vector_service,
             llm_service=llm_service,
             visual_mode=request.visual_mode,
+            custom_instructions=custom_instructions,
+            include_uploaded_docs=require_docs,
+            command_used=command_used,
         )
     )
 
@@ -785,16 +1012,28 @@ def _build_baseline_chunks(context: dict) -> list[BaselineChunkPreview]:
     previews: list[BaselineChunkPreview] = []
     for doc in raw_chunks:
         meta = getattr(doc, "metadata", {}) or {}
-        raw_page = meta.get("page", 0)
-        page = int(raw_page) if str(raw_page).lstrip("-").isdigit() else 0
+        doc_name = meta.get("document_name") or meta.get("source_file") or meta.get("source")
+        doc_type = str(
+            meta.get("document_type")
+            or ("docx" if str(doc_name or "").lower().endswith(".docx") else "pdf")
+        ).lower()
+        if doc_type == "docx":
+            page = 0
+            display_page = 0
+        else:
+            raw_page = meta.get("page", 0)
+            page = int(raw_page) if str(raw_page).lstrip("-").isdigit() else 0
+            display_page = page + 1 if page >= 0 else 1
         raw_cidx = meta.get("chunk_index")
         cidx = int(raw_cidx) if raw_cidx is not None and str(raw_cidx).lstrip("-").isdigit() else None
         previews.append(
             BaselineChunkPreview(
                 page=page,
-                display_page=page + 1 if page >= 0 else 1,
+                display_page=display_page,
+                document_type=doc_type,
+                location_label=meta.get("location_label"),
                 chunk_index=cidx,
-                file_name=meta.get("source_file") or meta.get("source"),
+                file_name=doc_name,
                 text=getattr(doc, "page_content", ""),
             )
         )
@@ -805,8 +1044,8 @@ def _build_comparison_summary(
     existing_side: BaselineCompareSide,
     intelligent_side: IntelligentCompareSide,
 ) -> ComparisonSummary:
-    existing_pages = sorted({c.display_page for c in existing_side.retrieved_chunks})
-    intel_pages = sorted({c.display_page for c in intelligent_side.trace.retrieved_chunks})
+    existing_pages = sorted({c.display_page for c in existing_side.retrieved_chunks if c.display_page > 0})
+    intel_pages = sorted({c.display_page for c in intelligent_side.trace.retrieved_chunks if c.display_page > 0})
     additional_pages = sorted(set(intel_pages) - set(existing_pages))
 
     qual = intelligent_side.trace.retrieval_quality
@@ -816,7 +1055,15 @@ def _build_comparison_summary(
             f"Intelligent RAG retrieved evidence from additional page(s): {', '.join(str(p) for p in additional_pages)}."
         )
     else:
-        notes.append("Both pipelines retrieved evidence from overlapping page sets.")
+        existing_docs = {c.file_name for c in existing_side.retrieved_chunks if c.file_name}
+        intel_docs = {c.file_name for c in intelligent_side.trace.retrieved_chunks if c.file_name}
+        extra_docs = sorted(intel_docs - existing_docs)
+        if extra_docs:
+            notes.append(
+                f"Intelligent RAG retrieved evidence from additional document(s): {', '.join(extra_docs)}."
+            )
+        else:
+            notes.append("Both pipelines retrieved evidence from overlapping document locations.")
 
     if qual.dimensions_total > 0:
         notes.append(
@@ -851,6 +1098,7 @@ def _build_comparison_summary(
 async def compare_pipelines(
     request: CompareRequest,
     _: None = Depends(check_ask_rate_limit),
+    authorization: Annotated[str | None, Header()] = None,
     vector_service: VectorStoreService = Depends(get_vector_service),
     llm_service: LLMService = Depends(get_llm_service),
 ):
@@ -858,10 +1106,22 @@ async def compare_pipelines(
     Execute Pipeline 1 (Existing RAG) and Pipeline 2 (Intelligent RAG) independently
     on the exact same uploaded document, session, question, and model configuration.
     """
+    (
+        eff_question,
+        custom_instructions,
+        eff_include_sources,
+        _require_docs,
+        _command_used,
+    ) = _resolve_chat_command(
+        request=request,
+        vector_service=vector_service,
+        authorization=authorization,
+    )
+
     if not vector_service.is_ready:
         raise HTTPException(
             status_code=400,
-            detail="No PDF has been loaded. Please upload a PDF first.",
+            detail="No documents have been loaded. Please upload a PDF or Word (.docx) document first.",
         )
 
     # Run Pipeline 1 (Existing RAG) independently
@@ -870,10 +1130,11 @@ async def compare_pipelines(
     t1 = time.perf_counter()
     baseline_pipeline = AgentPipeline(vector_service, llm_service)
     base_res = baseline_pipeline.run(
-        question=request.question,
+        question=eff_question,
         model=request.model,
         provider=request.provider,
-        include_sources=request.include_sources,
+        include_sources=eff_include_sources,
+        custom_instructions=custom_instructions,
     )
     base_elapsed = round(
         base_res.processing_time if base_res.processing_time > 0 else (time.perf_counter() - t1),
@@ -919,10 +1180,11 @@ async def compare_pipelines(
     # Run Pipeline 2 (Intelligent RAG) independently (no shared mutable state)
     orchestrator = IntelligentRAGOrchestrator(vector_service, llm_service)
     intel_res = orchestrator.run(
-        question=request.question,
+        question=eff_question,
         model=request.model,
         provider=request.provider,
-        include_sources=request.include_sources,
+        include_sources=eff_include_sources,
+        custom_instructions=custom_instructions,
     )
     intel_req_id = intel_res.trace.request_id or f"{compare_id}_intelligent"
     intelligent_visual = (

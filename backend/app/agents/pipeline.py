@@ -136,18 +136,10 @@ class AgentPipeline:
         model: str | None = None,
         include_sources: bool = False,
         provider: str | None = None,
+        custom_instructions: str | None = None,
     ) -> PipelineResult:
         """
         Execute the full 7-step pipeline for a user question.
-
-        Args:
-            question:        The user's natural-language question.
-            model:           Optional model id override.
-            include_sources: Attach page-level source citations.
-            provider:        Optional explicit LLM provider ("openrouter" or "groq").
-
-        Returns:
-            PipelineResult with answer, metadata, and telemetry.
         """
         context: dict[str, Any] = {
             "question": question,
@@ -155,6 +147,7 @@ class AgentPipeline:
             "provider": provider,
             "include_sources": include_sources,
             "retrieval_k": self.retrieval_k,
+            "custom_instructions": custom_instructions,
         }
         results: list[AgentResult] = []
         total_ms = 0.0

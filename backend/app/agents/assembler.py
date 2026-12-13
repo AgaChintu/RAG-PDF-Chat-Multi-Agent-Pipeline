@@ -15,6 +15,7 @@ from typing import Any
 
 from langchain_core.documents import Document
 
+from ..services.document_processor import format_chunk_citation
 from .base_agent import BaseAgent
 
 
@@ -49,28 +50,27 @@ class AssemblerAgent(BaseAgent):
         answer: str,
         optimized_chunks: list[Document],
         fallback_sources: list[Any],
-        max_pages: int = 3,
+        max_pages: int = 5,
     ) -> list[str]:
         answer_tokens = self._tokenize(answer)
         if not answer_tokens:
-            # Fallback to previously collected pages if answer has no usable tokens.
             return list(dict.fromkeys(str(p) for p in fallback_sources))[:max_pages]
 
-        page_scores: dict[str, float] = {}
+        source_scores: dict[str, float] = {}
         for doc in optimized_chunks:
-            page = str(doc.metadata.get("page", "N/A"))
+            citation = format_chunk_citation(doc.metadata)
             chunk_tokens = self._tokenize(doc.page_content)
             if not chunk_tokens:
                 continue
             overlap = len(answer_tokens.intersection(chunk_tokens))
             score = overlap / max(1, len(answer_tokens))
-            page_scores[page] = max(page_scores.get(page, 0.0), score)
+            source_scores[citation] = max(source_scores.get(citation, 0.0), score)
 
-        ranked_pages = [
-            p for p, score in sorted(page_scores.items(), key=lambda x: x[1], reverse=True) if score > 0
+        ranked_sources = [
+            s for s, score in sorted(source_scores.items(), key=lambda x: x[1], reverse=True) if score > 0
         ]
-        if ranked_pages:
-            return ranked_pages[:max_pages]
+        if ranked_sources:
+            return ranked_sources[:max_pages]
 
         return list(dict.fromkeys(str(p) for p in fallback_sources))[:max_pages]
 

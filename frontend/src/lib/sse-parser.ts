@@ -35,6 +35,7 @@ export interface StreamCallbacks {
     processing_time?: number;
     sources?: string[];
     pipeline_used?: RagPipelineId;
+    command_used?: string | null;
     intelligent_trace?: IntelligentPipelineTrace;
     visual?: VisualResult | null;
   }) => void;

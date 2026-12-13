@@ -38,39 +38,34 @@ export function Header() {
 
   const healthColor =
     status === "connected"
-      ? "bg-emerald-400"
+      ? "bg-emerald-600"
       : status === "disconnected"
-        ? "bg-red-400"
-        : "bg-yellow-400 animate-pulse";
+        ? "bg-red-600"
+        : "bg-amber-500 animate-pulse";
 
   return (
     <motion.header
-      initial={{ y: -36, opacity: 0 }}
+      initial={{ y: -24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.45, ease: "easeOut" }}
-      className="sticky top-0 z-50 backdrop-blur-[2px]"
+      transition={{ duration: 0.35, ease: "easeOut" }}
+      className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#D1D5DB] shadow-xs"
     >
-      <div className="max-w-9xl mx-auto px-2 sm:px-6 lg:px-8">
-        <nav className="flex items-center justify-between h-16 sm:h-20">
+      <div className="max-w-10xl mx-auto px-4 sm:px-6 lg:px-10">
+        <nav className="flex items-center justify-between h-20">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-3 group">
-            <motion.div
-              whileHover={{ rotate: 10, scale: 1.1 }}
-              transition={{ type: "spring", stiffness: 400 }}
-            >
-              <img
-                src="/logo.svg"
-                alt="RAG PDF Chat"
-                className="h-8 w-8 sm:h-10 sm:w-10"
-              />
-            </motion.div>
-            <span className="text-lg sm:text-xl font-bold text-white group-hover:text-purple-300 transition-colors">
+          <Link to="/" className="flex items-center gap-3.5 group shrink-0">
+            <img
+              src="/logo.svg"
+              alt="RAG PDF Chat"
+              className="h-10 w-10 sm:h-11 sm:w-11"
+            />
+            <span className="text-xl sm:text-2xl font-bold text-[#111827] group-hover:text-[#2563EB] transition-colors">
               RAG PDF Chat
             </span>
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-8">
+          <div className="hidden md:flex items-center gap-5 lg:gap-7">
             {NAV_LINKS.map((link) => {
               const isActive = location.pathname === link.href;
               const iconMap: Record<string, typeof FileText> = {
@@ -85,13 +80,13 @@ export function Header() {
                   key={link.href}
                   to={link.href}
                   className={cn(
-                    "flex items-center gap-2 text-sm font-medium transition-colors",
+                    "flex items-center gap-2 px-3.5 py-2 rounded-xl text-lg font-medium transition-colors whitespace-nowrap",
                     isActive
-                      ? "text-sky-300"
-                      : "text-white/80 hover:text-white",
+                      ? "bg-blue-50 text-[#2563EB] font-semibold border border-blue-200"
+                      : "text-[#374151] hover:text-[#111827] hover:bg-gray-100",
                   )}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-5 h-5" />
                   {link.label}
                 </Link>
               );
@@ -99,37 +94,36 @@ export function Header() {
 
             <ApiNavDropdown />
 
-            {/* Health dot */}
-            {/* Connection badge is informational; chat requests still handle errors inline. */}
+            {/* Health badge */}
             <div
-              className="flex items-center gap-1.5 min-w-[86px]"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#D1D5DB] bg-[#F8FAFC]"
               title={`Backend: ${status}`}
             >
-              <span className={cn("w-2 h-2 rounded-full", healthColor)} />
-              <span className="hidden lg:inline text-xs text-slate-300 w-[44px]">
+              <span className={cn("w-2.5 h-2.5 rounded-full shrink-0", healthColor)} />
+              <span className="hidden lg:inline text-base font-medium text-[#374151] whitespace-nowrap">
                 {status === "connected"
-                  ? "Online"
+                  ? "API Online"
                   : status === "disconnected"
-                    ? "Offline"
-                    : "Loading"}
+                    ? "API Offline"
+                    : "Checking"}
               </span>
             </div>
 
-            <Button variant="default" size="sm" withShine asChild>
+            <Button variant="default" size="default" asChild>
               <Link to="/chat">Start Chatting</Link>
             </Button>
           </div>
 
           {/* Mobile Menu Button */}
           <button
-            className="md:hidden p-2 text-white hover:bg-white/10 rounded-lg transition-colors"
+            className="md:hidden p-2.5 text-[#111827] hover:bg-gray-100 rounded-xl border border-[#D1D5DB] transition-colors"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label={isMenuOpen ? "Close menu" : "Open menu"}
           >
             {isMenuOpen ? (
-              <X className="w-6 h-6" />
+              <X className="w-7 h-7" />
             ) : (
-              <Menu className="w-6 h-6" />
+              <Menu className="w-7 h-7" />
             )}
           </button>
         </nav>
@@ -142,10 +136,10 @@ export function Header() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3 }}
-            className="md:hidden bg-slate-900/95 backdrop-blur-lg border-b border-white/10"
+            transition={{ duration: 0.25 }}
+            className="md:hidden bg-white border-b border-[#D1D5DB] shadow-md"
           >
-            <div className="px-4 py-4 space-y-3">
+            <div className="px-4 py-4 space-y-2.5">
               {NAV_LINKS.map((link) => {
                 const isActive = location.pathname === link.href;
                 const mobileIconMap: Record<string, typeof FileText> = {
@@ -160,10 +154,10 @@ export function Header() {
                     key={link.href}
                     to={link.href}
                     className={cn(
-                      "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors",
+                      "flex items-center gap-3 px-4 py-3 rounded-xl text-lg font-medium transition-colors",
                       isActive
-                        ? "bg-purple-500/20 text-purple-400"
-                        : "text-white/90 hover:bg-white/10 hover:text-white",
+                        ? "bg-blue-50 text-[#2563EB] font-semibold border border-blue-200"
+                        : "text-[#374151] hover:bg-gray-100 hover:text-[#111827]",
                     )}
                   >
                     <Icon className="w-5 h-5" />
@@ -172,36 +166,36 @@ export function Header() {
                 );
               })}
 
-              <div className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white/40">
+              <div className="px-4 pt-2 pb-1 text-sm font-semibold uppercase tracking-wide text-[#4B5563]">
                 API
               </div>
               <a
                 href={joinApiUrl("/docs")}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-white/90 hover:bg-white/10"
+                className="flex items-center gap-3 px-4 py-3 rounded-xl text-lg font-medium text-[#374151] hover:bg-gray-100 hover:text-[#111827]"
               >
-                <BookOpen className="w-5 h-5 text-sky-300" />
+                <BookOpen className="w-5 h-5 text-[#2563EB]" />
                 API Docs
-                <ExternalLink className="w-4 h-4 ml-auto text-white/40" />
+                <ExternalLink className="w-4 h-4 ml-auto text-[#4B5563]" />
               </a>
               <Link
                 to="/api-status"
                 className={cn(
-                  "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors",
+                  "flex items-center gap-3 px-4 py-3 rounded-xl text-lg font-medium transition-colors",
                   location.pathname === "/api-status"
-                    ? "bg-purple-500/20 text-purple-400"
-                    : "text-white/90 hover:bg-white/10 hover:text-white",
+                    ? "bg-blue-50 text-[#2563EB] font-semibold border border-blue-200"
+                    : "text-[#374151] hover:bg-gray-100 hover:text-[#111827]",
                 )}
               >
-                <LineChart className="w-5 h-5 text-emerald-300" />
+                <LineChart className="w-5 h-5 text-emerald-600" />
                 API Status
               </Link>
 
               {/* Health status in mobile menu */}
-              <div className="flex items-center gap-2 px-4 py-2">
-                <span className={cn("w-2 h-2 rounded-full", healthColor)} />
-                <span className="text-xs text-white/90">
+              <div className="flex items-center gap-2.5 px-4 py-2">
+                <span className={cn("w-2.5 h-2.5 rounded-full", healthColor)} />
+                <span className="text-base font-medium text-[#374151]">
                   Backend{" "}
                   {status === "connected"
                     ? "online"
@@ -211,8 +205,8 @@ export function Header() {
                 </span>
               </div>
 
-              <div className="pt-2 border-t border-white/10">
-                <Button variant="default" className="w-full" withShine asChild>
+              <div className="pt-3 border-t border-[#D1D5DB]">
+                <Button variant="default" className="w-full" asChild>
                   <Link to="/chat">Start Chatting</Link>
                 </Button>
               </div>

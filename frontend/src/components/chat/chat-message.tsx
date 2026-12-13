@@ -22,9 +22,7 @@ import type {
 import { IntelligentDetailsPanel } from "./intelligent-details-panel";
 import { VisualRepresentation } from "./visual-representation";
 
-/** Soft halo (not edge lines): dark forest green, diffuse box-shadow */
-const assistantBubbleGlowClass =
-  "shadow-[0_18px_48px_0_rgba(2,44,38,0.5),0_10px_36px_0_rgba(4,60,48,0.28),0_0_56px_0_rgba(6,95,70,0.18)]";
+const assistantBubbleGlowClass = "shadow-sm";
 
 export interface ChatMessageProps {
   role: "user" | "assistant";
@@ -38,6 +36,7 @@ export interface ChatMessageProps {
   fallbackUsed?: boolean;
   fallbackReason?: string;
   pipelineUsed?: RagPipelineId;
+  commandUsed?: string;
   intelligentTrace?: IntelligentPipelineTrace;
   visual?: VisualResult | null;
   onRetryVisual?: () => void;
@@ -57,6 +56,7 @@ export function ChatMessage({
   fallbackUsed = false,
   fallbackReason,
   pipelineUsed,
+  commandUsed,
   intelligentTrace,
   visual,
   onRetryVisual,
@@ -93,50 +93,50 @@ export function ChatMessage({
   return (
     <div
       className={cn(
-        "flex gap-3 group",
+        "flex gap-4 group",
         isUser ? "flex-row-reverse" : "flex-row",
       )}
     >
       {/* Avatar */}
       <div
         className={cn(
-          "shrink-0 w-8 h-8 rounded-full flex items-center justify-center",
+          "shrink-0 w-11 h-11 rounded-full flex items-center justify-center border",
           isUser
-            ? "bg-gradient-to-br from-blue-500 to-purple-500"
-            : "bg-white/10 border border-white/20",
+            ? "bg-[#2563EB] border-[#1D4ED8] text-white"
+            : "bg-gray-100 border-[#D1D5DB] text-[#2563EB]",
         )}
       >
         {isUser ? (
-          <User className="w-4 h-4 text-white" />
+          <User className="w-5 h-5 text-white" />
         ) : (
-          <Bot className="w-4 h-4 text-purple-400" />
+          <Bot className="w-5 h-5 text-[#2563EB]" />
         )}
       </div>
 
       {/* Message Content */}
       <div
         className={cn(
-          "relative max-w-[80%] sm:max-w-[70%]",
+          "relative max-w-[90%] xl:max-w-[82%]",
           isUser ? "items-end" : "items-start",
         )}
       >
         <div
           className={cn(
-            "px-4 py-3 rounded-3xl",
+            "px-6 py-4 rounded-2xl",
             isUser
-              ? "message-user rounded-br-sm drop-shadow-[0_10px_32px_rgba(56,189,248,0.55)]"
+              ? "message-user rounded-br-sm"
               : status === "interrupted"
-                ? "message-assistant rounded-bl-sm border border-amber-400/40"
-                : "message-assistant rounded-bl-sm shadow-[0_8px_36px_-4px_rgba(16,185,129,0.5),0_0_32px_-8px_rgba(16,185,129,0.35)]",
+                ? "message-assistant rounded-bl-sm border-amber-400 bg-amber-50/50"
+                : "message-assistant rounded-bl-sm",
           )}
         >
-          <p className="text-sm sm:text-base whitespace-pre-wrap break-words">
+          <p className="text-xl text-[#111827] leading-relaxed whitespace-pre-wrap break-words">
             {content.trim().length > 0
               ? content
               : "Unable to display response content for this turn."}
           </p>
           {!isUser && status === "interrupted" && (
-            <p className="mt-2 text-xs font-medium text-amber-300">
+            <p className="mt-3 text-base font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
               Generation interrupted before completion. Please retry for a full answer.
             </p>
           )}
@@ -144,21 +144,21 @@ export function ChatMessage({
 
         {/* Source citations collapsible */}
         {!isUser && formattedSources.length > 0 && (
-          <div className="mt-1.5">
+          <div className="mt-2.5">
             <button
               onClick={() => setSourcesOpen((p) => !p)}
-              className="flex items-center gap-1.5 text-xs text-purple-400 hover:text-purple-300 transition-colors"
+              className="flex items-center gap-2 text-base font-semibold text-[#2563EB] hover:text-[#1D4ED8] transition-colors"
             >
-              <FileText className="w-3 h-3" />
+              <FileText className="w-4 h-4" />
               {sourcesOpen ? "Hide" : "Show"} {formattedSources.length} source
               {formattedSources.length > 1 ? "s" : ""}
             </button>
             {sourcesOpen && (
-              <div className="mt-1 flex flex-wrap gap-1.5">
+              <div className="mt-2 flex flex-wrap gap-2">
                 {formattedSources.map((src, i) => (
                   <div
                     key={i}
-                    className="inline-flex items-center text-xs text-white/90 bg-white/5 rounded-full px-2.5 py-1 border border-white/10"
+                    className="inline-flex max-w-full items-center break-words text-base font-medium text-[#111827] bg-white rounded-xl px-3.5 py-1.5 border border-[#D1D5DB] shadow-2xs"
                   >
                     {src}
                   </div>
@@ -186,12 +186,12 @@ export function ChatMessage({
         {/* Model badge uses response metadata to expose backend fallback decisions. */}
         <div
           className={cn(
-            "flex items-center gap-2 mt-1 px-1 flex-wrap",
+            "flex items-center gap-2.5 mt-2 px-1 flex-wrap",
             isUser ? "justify-end" : "justify-start",
           )}
         >
           {timestamp && (
-            <span className="text-xs text-slate-300">
+            <span className="text-sm font-medium text-[#4B5563]">
               {formatRelativeTime(timestamp)}
             </span>
           )}
@@ -199,28 +199,34 @@ export function ChatMessage({
           {!isUser && pipelineUsed && (
             <span
               className={cn(
-                "inline-flex items-center gap-1 text-[10px] rounded-full px-2 py-0.5",
+                "inline-flex items-center gap-1.5 text-sm font-semibold rounded-full px-3 py-0.5 border",
                 pipelineUsed === "intelligent"
-                  ? "bg-purple-500/20 text-purple-200 border border-purple-400/30"
-                  : "bg-emerald-500/15 text-emerald-200 border border-emerald-400/25",
+                  ? "bg-purple-50 text-purple-800 border-purple-200"
+                  : "bg-emerald-50 text-emerald-800 border-emerald-200",
               )}
             >
               {pipelineUsed === "intelligent" ? (
-                <BrainCircuit className="w-2.5 h-2.5" />
+                <BrainCircuit className="w-3.5 h-3.5" />
               ) : (
-                <Zap className="w-2.5 h-2.5" />
+                <Zap className="w-3.5 h-3.5" />
               )}
               {pipelineUsed === "intelligent" ? "Intelligent RAG" : "Existing RAG"}
+            </span>
+          )}
+
+          {!isUser && commandUsed && (
+            <span className="inline-flex items-center gap-1 text-sm font-mono font-bold text-[#1D4ED8] bg-[#EFF6FF] border border-blue-200 rounded-full px-3 py-0.5">
+              {commandUsed}
             </span>
           )}
 
           {!isUser && providerUsed && (
             <span
               className={cn(
-                "inline-flex items-center gap-1 text-[10px] rounded-full px-2 py-0.5 border",
+                "inline-flex items-center gap-1 text-sm font-semibold rounded-full px-3 py-0.5 border",
                 providerUsed === "groq"
-                  ? "bg-orange-500/15 text-orange-200 border-orange-400/30"
-                  : "bg-blue-500/15 text-blue-200 border-blue-400/30",
+                  ? "bg-orange-50 text-orange-800 border-orange-200"
+                  : "bg-blue-50 text-[#1D4ED8] border-blue-200",
               )}
             >
               {providerUsed === "groq" ? "Groq" : providerUsed === "openrouter" ? "OpenRouter" : providerUsed}
@@ -228,15 +234,15 @@ export function ChatMessage({
           )}
 
           {!isUser && modelUsed && (
-            <span className="inline-flex items-center gap-1 text-[10px] text-slate-300 bg-white/5 rounded-full px-2 py-0.5">
-              <Cpu className="w-2.5 h-2.5" />
+            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#374151] bg-gray-100 border border-[#D1D5DB] rounded-full px-3 py-0.5">
+              <Cpu className="w-3.5 h-3.5 text-[#2563EB]" />
               {modelUsed.split("/").pop()}
             </span>
           )}
 
           {!isUser && fallbackUsed && (
             <span
-              className="inline-flex items-center gap-1 text-[10px] text-amber-200 bg-amber-500/15 border border-amber-400/30 rounded-full px-2 py-0.5"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-300 rounded-full px-3 py-0.5"
               title={fallbackReason || "Fallback model used"}
             >
               Fallback
@@ -246,13 +252,19 @@ export function ChatMessage({
           {!isUser && (
             <button
               onClick={handleCopy}
-              className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-white/10 transition-all"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#D1D5DB] bg-white text-sm font-medium text-[#374151] hover:bg-gray-100 hover:text-[#111827] transition-colors"
               aria-label="Copy message"
             >
               {copied ? (
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <>
+                  <Check className="w-4 h-4 text-emerald-600" />
+                  <span className="text-emerald-700">Copied</span>
+                </>
               ) : (
-                <Copy className="w-3.5 h-3.5 text-slate-300 hover:text-white" />
+                <>
+                  <Copy className="w-4 h-4" />
+                  <span>Copy</span>
+                </>
               )}
             </button>
           )}
@@ -277,31 +289,31 @@ export const TypingIndicator = React.forwardRef<
     streamingText != null && streamingText.length > 0;
 
   return (
-    <div ref={ref} className="flex gap-3">
-      <div className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-white/10 border border-white/20">
-        <Bot className="w-4 h-4 text-purple-400" />
+    <div ref={ref} className="flex gap-4">
+      <div className="shrink-0 w-11 h-11 rounded-full flex items-center justify-center bg-gray-100 border border-[#D1D5DB]">
+        <Bot className="w-5 h-5 text-[#2563EB]" />
       </div>
 
       <div
         className={cn(
-          "message-assistant rounded-2xl rounded-bl-md px-4 py-3 max-w-[80%] sm:max-w-[70%]",
+          "message-assistant rounded-2xl rounded-bl-sm px-6 py-4 max-w-[90%] xl:max-w-[82%]",
           assistantBubbleGlowClass,
         )}
       >
         {!hasTokens && statusText && (
-          <p className="mb-1.5 text-xs text-purple-200/90">{statusText}</p>
+          <p className="mb-2 text-lg font-semibold text-[#2563EB]">{statusText}</p>
         )}
-        <p className="text-sm sm:text-base whitespace-pre-wrap break-words min-h-[1.25rem]">
+        <p className="text-xl text-[#111827] leading-relaxed whitespace-pre-wrap break-words min-h-[1.75rem]">
           {hasTokens ? streamingText : null}
           {!hasTokens && (
             <span
-              className="inline-flex items-center gap-1 align-middle"
+              className="inline-flex items-center gap-1.5 align-middle"
               aria-hidden
             >
               {[0, 1, 2].map((i) => (
                 <span
                   key={i}
-                  className="w-2 h-2 bg-purple-400 rounded-full animate-bounce"
+                  className="w-2.5 h-2.5 bg-[#2563EB] rounded-full animate-bounce"
                   style={{ animationDelay: `${i * 0.15}s` }}
                 />
               ))}
@@ -309,7 +321,7 @@ export const TypingIndicator = React.forwardRef<
           )}
           {hasTokens && (
             <span
-              className="inline-block w-2 h-4 ml-0.5 align-middle bg-purple-400 rounded-sm animate-pulse"
+              className="inline-block w-2.5 h-5 ml-1 align-middle bg-[#2563EB] rounded-sm animate-pulse"
               aria-hidden
             />
           )}

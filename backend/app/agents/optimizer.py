@@ -44,11 +44,20 @@ class OptimizerAgent(BaseAgent):
 
     @staticmethod
     def _relevance_score(doc: Document) -> float:
-        """Higher is better.  Prefer chunks earlier in the document and
+        """Higher is better. Prefer chunks earlier in the document and
         chunks that are longer (more likely to contain full paragraphs)."""
-        page = doc.metadata.get("page", 999)
+        meta = doc.metadata or {}
+        raw_pos = meta.get("page")
+        if raw_pos is None:
+            raw_pos = meta.get("section_index")
+        if raw_pos is None:
+            raw_pos = meta.get("chunk_index", 999)
+        try:
+            pos = float(raw_pos) if raw_pos is not None else 999.0
+        except (TypeError, ValueError):
+            pos = 999.0
         length_bonus = min(len(doc.page_content) / 1000.0, 1.0)
-        return length_bonus - (page * 0.001)
+        return length_bonus - (pos * 0.001)
 
     def _fit_budget(self, docs: list[Document]) -> list[Document]:
         """Drop trailing chunks once the char budget is exceeded."""

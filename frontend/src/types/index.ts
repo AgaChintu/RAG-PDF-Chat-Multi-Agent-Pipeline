@@ -149,12 +149,41 @@ export interface QueryPlan {
   fallback_reason?: string | null;
 }
 
+export type DocumentFormat = "pdf" | "docx";
+
+export interface IndexedDocumentInfo {
+  document_id: string;
+  file_name: string;
+  document_type: DocumentFormat | string;
+  file_size: number;
+  chunks_created: number;
+  total_pages?: number | null;
+  section_count?: number | null;
+  status: string;
+  uploaded_at?: string | null;
+}
+
+export interface DocumentUploadItemResult {
+  file_name: string;
+  document_id?: string | null;
+  document_type?: DocumentFormat | string | null;
+  file_size: number;
+  chunks_created: number;
+  total_pages?: number | null;
+  section_count?: number | null;
+  status: "success" | "failed";
+  error?: string | null;
+}
+
 export interface RetrievedChunkRecord {
   chunk_id: string;
   document_id: string;
   file_name: string;
+  document_type?: DocumentFormat | string;
   page: number;
   display_page: number;
+  location_label?: string | null;
+  section_title?: string | null;
   chunk_index: number;
   text: string;
   raw_scores: number[];
@@ -219,6 +248,8 @@ export interface IntelligentPipelineTrace {
 export interface BaselineChunkPreview {
   page: number;
   display_page: number;
+  document_type?: DocumentFormat | string;
+  location_label?: string | null;
   chunk_index?: number | null;
   file_name?: string | null;
   text: string;
@@ -307,11 +338,64 @@ export interface ChatEntry {
   fallbackUsed?: boolean;
   fallbackReason?: string;
   pipelineUsed?: RagPipelineId;
+  commandUsed?: string;
   intelligentTrace?: IntelligentPipelineTrace;
   visual?: VisualResult | null;
   comparison?: CompareResponse;
   /** Distinguishes a completed answer from a mid-stream interrupted partial answer */
   status?: "completed" | "interrupted";
+}
+
+export type ExportFormat = "pdf" | "docx";
+
+export interface ExportVisualRef {
+  visual_id?: string | null;
+  visual_status?: string | null;
+  visual_type?: string | null;
+  image_url?: string | null;
+  chart_url?: string | null;
+  chart_spec?: ChartSeriesSpec | null;
+  overlay?: VisualOverlayMetadata | null;
+  mime_type?: string | null;
+}
+
+export interface ExportCompareSide {
+  pipeline: string;
+  answer: string;
+  model_used?: string | null;
+  provider_used?: string | null;
+  processing_time?: number | null;
+  sources?: string[];
+  visual?: ExportVisualRef | null;
+}
+
+export interface ExportComparisonPayload {
+  existing?: ExportCompareSide | null;
+  intelligent?: ExportCompareSide | null;
+  summary_notes?: string[];
+}
+
+export interface ExportExchangeItem {
+  exchange_id: string;
+  index: number;
+  question: string;
+  answer: string;
+  timestamp?: string | null;
+  pipeline_used?: string | null;
+  provider_used?: string | null;
+  model_used?: string | null;
+  sources?: string[];
+  status?: string | null;
+  visual?: ExportVisualRef | null;
+  comparison?: ExportComparisonPayload | null;
+}
+
+export interface ChatExportRequest {
+  format: ExportFormat;
+  conversation_title?: string | null;
+  session_name?: string | null;
+  selected_ids?: string[];
+  exchanges: ExportExchangeItem[];
 }
 
 export interface ChatState {
@@ -343,6 +427,166 @@ export interface PDFUploadState {
 // API Types
 // ============================================================================
 
+export type CommandCategory =
+  | "General"
+  | "RAG"
+  | "Document Analysis"
+  | "Programming"
+  | "Research"
+  | "Writing"
+  | "Data Analysis"
+  | "Education"
+  | "Custom";
+
+export const COMMAND_CATEGORIES: CommandCategory[] = [
+  "General",
+  "RAG",
+  "Document Analysis",
+  "Programming",
+  "Research",
+  "Writing",
+  "Data Analysis",
+  "Education",
+  "Custom",
+];
+
+export interface CommandConfiguration {
+  include_uploaded_docs: boolean;
+  use_conversation_history: boolean;
+  include_citations: boolean;
+  enable_web_search: boolean;
+  structured_output: boolean;
+  preferred_language?: string | null;
+  preferred_format?: string | null;
+  required_variables: string[];
+  optional_variables: string[];
+}
+
+export interface SlashCommandItem {
+  id: string;
+  user_id: string;
+  name: string;
+  description: string;
+  instructions: string;
+  category: CommandCategory;
+  configuration: CommandConfiguration;
+  is_builtin: boolean;
+  action_type: "prompt" | "export_chat";
+  created_at: string;
+  updated_at: string;
+  usage_count: number;
+  last_used_at?: string | null;
+  is_favorite: boolean;
+}
+
+export interface CommandUsageSummary {
+  total_commands: number;
+  total_executions: number;
+  favorite_count: number;
+  recently_used_ids: string[];
+  most_used_ids: string[];
+}
+
+export interface CommandListResponse {
+  commands: SlashCommandItem[];
+  summary: CommandUsageSummary;
+}
+
+export interface CreateCommandRequest {
+  name: string;
+  description: string;
+  instructions: string;
+  category: CommandCategory;
+  configuration: CommandConfiguration;
+  is_favorite?: boolean;
+}
+
+export interface UpdateCommandRequest {
+  name?: string;
+  description?: string;
+  instructions?: string;
+  category?: CommandCategory;
+  configuration?: CommandConfiguration;
+  is_favorite?: boolean;
+}
+
+export interface CommandPreviewRequest {
+  name: string;
+  description?: string;
+  instructions: string;
+  category: CommandCategory;
+  configuration: CommandConfiguration;
+  sample_input?: string;
+  variable_values?: Record<string, string>;
+  document_names?: string[];
+}
+
+export interface CommandPreviewResponse {
+  command_name: string;
+  description: string;
+  category: CommandCategory;
+  detected_variables: string[];
+  missing_required_variables: string[];
+  configuration_summary: string[];
+  assembled_prompt: string;
+}
+
+export interface ImportCommandItemResult {
+  name: string;
+  final_name?: string | null;
+  status:
+    | "created"
+    | "replaced"
+    | "renamed"
+    | "skipped"
+    | "duplicate_conflict"
+    | "invalid";
+  reason?: string | null;
+}
+
+export interface ImportCommandsResponse {
+  requires_confirmation: boolean;
+  total_submitted: number;
+  created_count: number;
+  replaced_count: number;
+  renamed_count: number;
+  skipped_count: number;
+  conflict_names: string[];
+  invalid_count: number;
+  results: ImportCommandItemResult[];
+  commands: SlashCommandItem[];
+}
+
+export interface AuthUserInfo {
+  id: string;
+  email?: string | null;
+}
+
+export interface AuthSessionResponse {
+  user: AuthUserInfo;
+  access_token?: string | null;
+  refresh_token?: string | null;
+  expires_in?: number | null;
+  email_confirmation_required?: boolean;
+  message: string;
+}
+
+export interface AuthStatusResponse {
+  configured: boolean;
+  reason?: string | null;
+  authenticated: boolean;
+  user?: AuthUserInfo | null;
+}
+
+export interface GuestCommandExecutionPayload {
+  id?: string | null;
+  name: string;
+  description?: string;
+  instructions: string;
+  category: CommandCategory;
+  configuration: CommandConfiguration;
+}
+
 export interface AskQuestionRequest {
   question: string;
   model?: string;
@@ -350,6 +594,11 @@ export interface AskQuestionRequest {
   include_sources?: boolean;
   pipeline?: RagPipelineId;
   visual_mode?: VisualGenerationMode;
+  command_id?: string | null;
+  command_name?: string | null;
+  command_payload?: GuestCommandExecutionPayload | null;
+  command_variables?: Record<string, string> | null;
+  conversation_history?: Array<{ question: string; answer: string }> | null;
 }
 
 export interface AskQuestionResponse {
@@ -363,6 +612,7 @@ export interface AskQuestionResponse {
   fallback_reason?: string | null;
   processing_time?: number;
   pipeline_used?: RagPipelineId;
+  command_used?: string | null;
   intelligent_trace?: IntelligentPipelineTrace | null;
   visual?: VisualResult | null;
 }
@@ -370,12 +620,38 @@ export interface AskQuestionResponse {
 export interface UploadResponse {
   message: string;
   chunks_created: number;
+  file_name?: string | null;
+  document_profile?: DocumentProfile | null;
+  total_files_submitted?: number;
+  successful_files?: number;
+  failed_files?: number;
+  total_session_chunks?: number;
+  documents?: DocumentUploadItemResult[];
+  session_documents?: IndexedDocumentInfo[];
+}
+
+export interface SessionDocumentsResponse {
+  documents: IndexedDocumentInfo[];
+  total_documents: number;
+  total_chunks: number;
+}
+
+export interface DeleteDocumentResponse {
+  message: string;
+  document_id: string;
+  file_name?: string | null;
+  removed_chunks: number;
+  remaining_documents: number;
+  remaining_chunks: number;
+  documents: IndexedDocumentInfo[];
 }
 
 export interface StatusResponse {
   status: string;
   message: string;
   pdf_loaded?: boolean;
+  documents_loaded?: number;
+  total_chunks?: number;
 }
 
 export interface RuntimeProviderRow {

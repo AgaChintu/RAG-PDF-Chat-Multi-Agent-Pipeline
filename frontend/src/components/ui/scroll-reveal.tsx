@@ -55,7 +55,7 @@ function getVariants(direction: AnimationDirection, duration: number): Variants 
 
   return {
     hidden: {
-      opacity: 0,
+      opacity: 1,
       ...offset,
     },
     visible: {
@@ -63,7 +63,7 @@ function getVariants(direction: AnimationDirection, duration: number): Variants 
       x: 0,
       y: 0,
       transition: {
-        duration,
+        duration: Math.min(duration, 0.35),
         ease: [0.22, 1, 0.36, 1],
       },
     },
@@ -76,10 +76,10 @@ const ScrollReveal = React.forwardRef<HTMLDivElement, ScrollRevealProps>(
       children,
       direction = "up",
       delay = 0,
-      duration = 0.65,
+      duration = 0.35,
       className,
-      once = false,
-      margin = "0px 0px -8% 0px" as const,
+      once = true,
+      margin = "0px 0px -4% 0px" as const,
     },
     ref
   ) => {

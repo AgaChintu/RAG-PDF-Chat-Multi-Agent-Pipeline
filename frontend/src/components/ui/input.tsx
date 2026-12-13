@@ -47,7 +47,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       return (
         <div className={cn("relative flex items-center", wrapperClassName)}>
           {startIcon && (
-            <span className="absolute left-3 text-white/90 pointer-events-none">
+            <span className="absolute left-3.5 text-[#4B5563] pointer-events-none">
               {startIcon}
             </span>
           )}
@@ -55,20 +55,20 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             type={type}
             className={cn(
               // Base styles
-              "flex h-11 w-full rounded-xl border bg-white/5 px-4 py-2 text-sm text-white placeholder:text-slate-300",
+              "flex h-12 w-full rounded-xl border bg-white px-4 py-2.5 text-lg text-[#111827] placeholder:text-[#6B7280]",
               // Focus styles
-              "focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50",
+              "focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]",
               // Transition
               "transition-all duration-200",
               // Disabled styles
               "disabled:cursor-not-allowed disabled:opacity-50",
               // Error styles
               error
-                ? "border-red-500/50 focus:ring-red-500/50 focus:border-red-500/50"
-                : "border-white/20",
+                ? "border-red-500 focus:ring-red-500/25 focus:border-red-500"
+                : "border-[#D1D5DB]",
               // Icon padding
-              startIcon && "pl-10",
-              endIcon && "pr-10",
+              startIcon && "pl-11",
+              endIcon && "pr-11",
               className,
             )}
             ref={ref}
@@ -76,7 +76,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             {...props}
           />
           {endIcon && (
-            <span className="absolute right-3 text-white/90 pointer-events-none">
+            <span className="absolute right-3.5 text-[#4B5563] pointer-events-none">
               {endIcon}
             </span>
           )}
@@ -90,17 +90,17 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         type={type}
         className={cn(
           // Base styles
-          "flex h-11 w-full rounded-xl border bg-white/5 px-4 py-2 text-sm text-white placeholder:text-slate-300",
+          "flex h-12 w-full rounded-xl border bg-white px-4 py-2.5 text-lg text-[#111827] placeholder:text-[#6B7280]",
           // Focus styles
-          "focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50",
+          "focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]",
           // Transition
           "transition-all duration-200",
           // Disabled styles
           "disabled:cursor-not-allowed disabled:opacity-50",
           // Error styles
           error
-            ? "border-red-500/50 focus:ring-red-500/50 focus:border-red-500/50"
-            : "border-white/20",
+            ? "border-red-500 focus:ring-red-500/25 focus:border-red-500"
+            : "border-[#D1D5DB]",
           className,
         )}
         ref={ref}

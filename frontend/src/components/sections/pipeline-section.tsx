@@ -82,33 +82,21 @@ const pipelineSteps = [
   },
 ];
 
-const PIPELINE_STEP_COUNT = pipelineSteps.length;
-const PIPELINE_ROW_STAGGER_S = 0.09;
-
 type PipelineStep = (typeof pipelineSteps)[number];
 
 const pipelineRowReveal = {
-  hidden: (index: number) => ({
+  hidden: () => ({
     opacity: 1,
-    x: -10,
+    x: 0,
     y: 8,
-    rotate: index % 2 === 0 ? -0.55 : -0.25,
-    clipPath: "inset(0 100% 0 0)",
-    transition: {
-      duration: 0.55,
-      delay: (PIPELINE_STEP_COUNT - 1 - index) * PIPELINE_ROW_STAGGER_S,
-      ease: [0.22, 1, 0.36, 1],
-    },
   }),
   visible: (index: number) => ({
     opacity: 1,
     x: 0,
     y: 0,
-    rotate: 0,
-    clipPath: "inset(0 0% 0 0)",
     transition: {
-      duration: 0.72,
-      delay: index * PIPELINE_ROW_STAGGER_S,
+      duration: 0.35,
+      delay: Math.min(index * 0.05, 0.25),
       ease: [0.22, 1, 0.36, 1],
     },
   }),
@@ -125,36 +113,34 @@ function PipelineStepRow({
 }) {
   const rowRef = React.useRef<HTMLDivElement | null>(null);
   const isInView = useInView(rowRef, {
-    once: false,
-    amount: 0.22,
-    margin: "0px 0px -8% 0px",
+    once: true,
+    amount: 0.1,
   });
 
   return (
-    <div ref={rowRef} className="relative flex items-start gap-3 sm:gap-6">
+    <div ref={rowRef} className="relative flex items-start gap-4 sm:gap-6">
       {/* Step number + icon column */}
-      <div className="flex flex-col items-center shrink-0 w-12 sm:w-16">
+      <div className="flex flex-col items-center shrink-0 w-14 sm:w-16">
         <motion.div
-          className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-transparent backdrop-blur-[2px] border border-white/15 flex items-center justify-center shadow-lg shadow-black/20"
-          whileHover={{ scale: 1.15, rotate: 5 }}
+          className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${step.color} flex items-center justify-center shadow-sm`}
+          whileHover={{ scale: 1.08 }}
           transition={{ type: "spring", stiffness: 300 }}
         >
-          <step.icon className="w-5 h-5 sm:w-7 sm:h-7 text-white" />
+          <step.icon className="w-7 h-7 text-white" />
         </motion.div>
 
         {!isLast && (
-          <div className="flex flex-col items-center">
-            <div className="w-px h-6 sm:h-8 bg-white/20" />
-            <ArrowDown className="w-4 h-4 text-white/35 border-2 border-white/15 rounded-full" />
-            <div className="w-px h-6 sm:h-8 bg-white/12" />
+          <div className="flex flex-col items-center py-1">
+            <div className="w-0.5 h-5 bg-[#2563EB]/40" />
+            <ArrowDown className="w-5 h-5 text-[#2563EB]" />
+            <div className="w-0.5 h-5 bg-[#2563EB]/40" />
           </div>
         )}
       </div>
 
-      {/* Shadow on outer wrapper so clip-path on inner motion does not clip the glow */}
-      <div className="flex-1 min-w-0 rounded-[20px] shadow-glass transition-[box-shadow,transform] duration-300 hover:shadow-glass-lg">
+      {/* Card */}
+      <div className="flex-1 min-w-0">
         <motion.div
-          className="rounded-[20px]"
           custom={index}
           variants={pipelineRowReveal}
           initial="hidden"
@@ -163,21 +149,21 @@ function PipelineStepRow({
           <GlassCard
             variant="hover"
             padding="default"
-            className="h-full border-white/10 shadow-none hover:shadow-none"
+            className="h-full"
           >
             <GlassCardContent>
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-mono text-slate-300">
+              <div className="flex flex-wrap items-center gap-3 mb-2">
+                <span className="text-base font-mono font-bold text-[#2563EB]">
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                <h3 className="text-lg font-semibold text-white">
-                  {step.name}
+                <h3 className="heading-3 text-[#111827]">
+                  {step.name} Agent
                 </h3>
-                <Badge variant="outline" size="sm">
+                <Badge variant="default" size="sm">
                   {step.badge}
                 </Badge>
               </div>
-              <p className="text-sm text-white/90 leading-relaxed">
+              <p className="text-xl text-[#374151] leading-relaxed">
                 {step.description}
               </p>
             </GlassCardContent>
@@ -191,30 +177,32 @@ function PipelineStepRow({
 export function PipelineSection() {
   return (
     <SectionWrapper id="pipeline">
-      <div className="text-center mb-8 md:mb-10 xl:mb-12">
+      <div className="text-center mb-10 md:mb-12">
         <ScrollReveal direction="up">
           <Badge
             variant="default"
+            size="lg"
             className="mb-4"
-            icon={<Workflow className="w-3.5 h-3.5" />}
+            icon={<Workflow className="w-5 h-5" />}
           >
             Multi-Agent Architecture
           </Badge>
         </ScrollReveal>
         <ScrollReveal direction="up" delay={0.08}>
-          <h2 className="heading-2 text-white mb-4">
-            7-Agent <span className="gradient-text">RAG Pipeline</span>
+          <h2 className="heading-2 text-[#111827] mb-4">
+            7-Agent <span className="text-[#2563EB]">RAG Pipeline</span>
           </h2>
         </ScrollReveal>
         <ScrollReveal direction="up" delay={0.14}>
-          <p className="body-large max-w-3xl mx-auto">
-            Every question passes through a production-grade pipeline of
-            specialized AI agents, each responsible for a single task.
+          <p className="body-large max-w-3xl mx-auto text-[#374151]">
+            Every question passes through a structured pipeline of specialized
+            AI agents, each responsible for retrieval, context optimization,
+            synthesis, or verification.
           </p>
         </ScrollReveal>
       </div>
 
-      <div className="relative flex w-full max-w-4xl flex-col gap-5 mx-auto px-2 sm:px-4">
+      <div className="relative flex w-full max-w-5xl flex-col gap-4 mx-auto">
         {pipelineSteps.map((step, index) => {
           const isLast = index === pipelineSteps.length - 1;
 

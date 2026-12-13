@@ -67,30 +67,29 @@ const heroStatStrip = {
 const heroStairItem = {
   hidden: {
     opacity: 1,
-    x: -14,
+    x: 0,
     y: 8,
-    clipPath: "inset(0 100% 0 0)",
   },
   show: {
     opacity: 1,
     x: 0,
     y: 0,
-    clipPath: "inset(0 0% 0 0)",
     transition: {
-      duration: 0.56,
+      duration: 0.35,
       ease: [0.22, 1, 0.36, 1],
     },
   },
 };
 
-/** CTA block: matches models footer / how-it-works tech strip opacity ease */
+/** CTA block: always visible on projector */
 const heroCtaReveal = {
-  hidden: { opacity: 0 },
+  hidden: { opacity: 1, y: 8 },
   show: {
     opacity: 1,
+    y: 0,
     transition: {
-      duration: 1.85,
-      ease: [0.42, 0, 0.58, 1],
+      duration: 0.35,
+      ease: [0.22, 1, 0.36, 1],
     },
   },
 };
@@ -102,16 +101,15 @@ export function HeroSection() {
   const contentOpacity = useTransform(scrollY, [0, 900], [1, 0.9]);
 
   return (
-    <section className="relative min-h-[calc(100svh-4rem)] sm:min-h-[calc(100svh-5rem)] flex items-center justify-center overflow-hidden">
+    <section className="relative min-h-[calc(100svh-5rem)] flex items-center justify-center overflow-hidden bg-white">
       <motion.div
-        className="relative z-10 w-full max-w-9xl mx-auto px-2 sm:px-6 lg:px-8 py-4 md:py-6 xl:py-8 text-center flex flex-col items-center"
+        className="relative z-10 w-full max-w-10xl mx-auto px-4 sm:px-6 lg:px-10 py-10 md:py-12 xl:py-14 text-center flex flex-col items-center"
         style={{ y: contentY, opacity: contentOpacity }}
       >
         <motion.div
           variants={heroStaggerRoot}
           initial="hidden"
-          whileInView="show"
-          viewport={{ once: false, amount: 0.25 }}
+          animate="show"
           className="flex w-full flex-col items-center"
         >
           <motion.div
@@ -119,9 +117,10 @@ export function HeroSection() {
             className="mb-8 flex justify-center"
           >
             <Badge
-              variant="outline"
-              className="px-4 py-2 text-sm bg-transparent border-white/15"
-              icon={<Sparkles className="w-4 h-4 text-purple-400" />}
+              variant="default"
+              size="lg"
+              className="px-5 py-2 text-lg"
+              icon={<Sparkles className="w-5 h-5 text-[#2563EB]" />}
             >
               AI-Powered Document Intelligence
             </Badge>
@@ -129,47 +128,46 @@ export function HeroSection() {
 
           <motion.h1
             variants={heroLineGroup}
-            className="heading-1 text-white mb-6 text-balance space-y-1 sm:space-y-1.5"
+            className="heading-1 text-[#111827] mb-6 text-balance space-y-1.5"
           >
             <motion.span
               variants={heroStairItem}
               className="block hero-stair-line"
             >
               Chat with Your{" "}
-              <span className="gradient-text">PDF Documents</span>
+              <span className="text-[#2563EB]">PDF Documents</span>
             </motion.span>
             <motion.span
               variants={heroStairItem}
               className="block hero-stair-line"
             >
-              Using AI
+              Using Multi-Agent AI
             </motion.span>
           </motion.h1>
 
           <motion.p
             variants={heroLineGroup}
-            className="body-large max-w-3xl mx-auto mb-8 text-pretty"
+            className="body-large max-w-4xl mx-auto mb-8 text-pretty text-[#374151]"
           >
             <motion.span
               variants={heroStairItem}
               className="block hero-stair-copy-line"
             >
-              Upload any PDF and instantly get accurate answers to your
+              Upload any PDF and instantly get accurate, grounded answers to your
               questions.
             </motion.span>
             <motion.span
               variants={heroStairItem}
               className="block hero-stair-copy-line"
             >
-              Powered by Retrieval Augmented Generation for precise,
-              context-aware responses using OpenRouter, Groq, Gemini,
-              HuggingFace, and OpenAI.
+              Powered by Retrieval Augmented Generation across OpenRouter and Groq
+              with automatic visual intelligence.
             </motion.span>
           </motion.p>
 
           <motion.div
             variants={heroPillStrip}
-            className="mb-10 flex max-w-3xl flex-wrap justify-center gap-3 mx-auto"
+            className="mb-10 flex max-w-4xl flex-wrap justify-center gap-4 mx-auto"
           >
             {[
               { icon: FileText, text: "PDF Analysis" },
@@ -181,26 +179,24 @@ export function HeroSection() {
                 variants={heroStairItem}
                 className="hero-pet-badge"
               >
-                <feature.icon className="w-4 h-4 text-purple-400" />
+                <feature.icon className="w-5 h-5 text-[#2563EB]" />
                 {feature.text}
               </motion.div>
             ))}
           </motion.div>
 
           <motion.div variants={heroCtaReveal} className="w-full">
-            <div className="flex flex-col sm:flex-row items-center justify-center">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Button
                 size="lg"
-                className="shine-debug group w-full sm:w-auto sm:min-w-[200px] rounded-[8rem] border border-white/30 !bg-[linear-gradient(90deg,#7e22ce_0%,#2563eb_45%,#0284c7_100%)] font-medium"
+                variant="default"
+                className="group w-full sm:w-auto px-10 py-4 text-xl font-semibold rounded-xl"
                 onClick={() => navigate("/chat")}
               >
-                <span className="inline-flex items-center gap-2 md:gap-2.5">
-                  <ScanText className="w-4 h-4 md:w-5 md:h-5" />
-                  <span className="md:hidden">Let's Get Started</span>
-                  <span className="hidden md:inline">
-                    Let's Get Started - Scrape & Chat Your First Document
-                  </span>
-                  <ArrowRight className="w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" />
+                <span className="inline-flex items-center gap-3">
+                  <ScanText className="w-6 h-6" />
+                  <span>Start Chatting With Your PDF</span>
+                  <ArrowRight className="w-6 h-6 transition-transform duration-300 group-hover:translate-x-1" />
                 </span>
               </Button>
             </div>
@@ -208,23 +204,23 @@ export function HeroSection() {
 
           <motion.div
             variants={heroStatStrip}
-            className="mt-8 sm:mt-10 md:mt-12 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 md:gap-6 max-w-3xl mx-auto w-full [@media(max-height:860px)]:mt-6 [@media(max-height:860px)]:gap-2"
+            className="mt-10 md:mt-12 grid grid-cols-2 sm:grid-cols-4 gap-4 md:gap-6 max-w-4xl mx-auto w-full"
           >
             {[
               { value: "100%", label: "Open Source" },
               { value: "< 2s", label: "Response Time" },
               { value: "50MB", label: "Max File Size" },
-              { value: "RAG", label: "Powered" },
+              { value: "RAG", label: "Multi-Agent" },
             ].map((stat) => (
               <motion.div
                 key={stat.label}
                 variants={heroStairItem}
-                className="text-center"
+                className="hero-stat-card text-center"
               >
-                <div className="text-xl sm:text-2xl lg:text-3xl font-bold text-white mb-0.5 sm:mb-1 hero-stat-value">
+                <div className="text-3xl lg:text-4xl font-bold mb-1 hero-stat-value">
                   {stat.value}
                 </div>
-                <div className="text-xs sm:text-sm text-white/90 leading-tight hero-stat-label">
+                <div className="text-lg font-medium leading-tight hero-stat-label">
                   {stat.label}
                 </div>
               </motion.div>

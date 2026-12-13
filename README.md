@@ -588,6 +588,23 @@ Included test: `backend/tests/test_chat_stream_sse.py` (SSE token + done flow wi
 
 ---
 
+## Supabase Setup (Custom Slash Commands Cloud Sync)
+
+Custom Slash Commands support **Supabase PostgreSQL + Supabase Auth** for permanent, RLS-enforced cloud synchronization across devices, alongside an instant **Guest Mode** when unauthenticated or before Supabase credentials are configured.
+
+1. Create a project in [Supabase](https://supabase.com) and enable **Email/Password** under **Authentication → Providers**.
+2. Open the **SQL Editor** in your Supabase Dashboard and execute [`supabase/migrations/001_create_custom_commands.sql`](supabase/migrations/001_create_custom_commands.sql). This creates `public.custom_commands`, constraints, performance indexes, an `updated_at` trigger, and strict owner-only Row Level Security (RLS) policies without altering any existing tables.
+3. Add your project credentials to `backend/.env` (never expose `SUPABASE_SERVICE_ROLE_KEY` to frontend code):
+
+```env
+SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+SUPABASE_ANON_KEY=your_supabase_anon_key
+```
+
+4. Restart the FastAPI backend and sign in via **Manage Commands → Cloud Sync** (or continue using Guest Mode locally).
+
+---
+
 ## Related documentation
 
 | Doc                                                                            | Topic                                   |

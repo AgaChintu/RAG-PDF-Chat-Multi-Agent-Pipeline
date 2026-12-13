@@ -98,6 +98,29 @@ export function isValidPDF(file: File): boolean {
   return file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
 }
 
+const DOCX_MIME =
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+/**
+ * Detect supported document format ("pdf" | "docx") or null for unsupported files.
+ */
+export function getDocumentType(file: File): "pdf" | "docx" | null {
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith(".pdf")) return "pdf";
+  if (lower.endsWith(".docx")) return "docx";
+  if (lower.endsWith(".doc")) return null;
+  if (file.type === "application/pdf") return "pdf";
+  if (file.type === DOCX_MIME) return "docx";
+  return null;
+}
+
+/**
+ * Validates if a file is a supported PDF or Word (.docx) document.
+ */
+export function isValidDocument(file: File): boolean {
+  return getDocumentType(file) !== null;
+}
+
 /**
  * Sleep utility for async operations
  */

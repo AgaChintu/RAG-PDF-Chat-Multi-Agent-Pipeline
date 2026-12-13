@@ -31,12 +31,12 @@ const PROVIDER_OPTIONS: {
   {
     id: "openrouter",
     label: "OpenRouter",
-    activeClass: "bg-blue-500/20 border-blue-400/50 text-blue-200 shadow-sm shadow-blue-500/20",
+    activeClass: "bg-[#2563EB] border-[#2563EB] text-white shadow-xs",
   },
   {
     id: "groq",
     label: "Groq",
-    activeClass: "bg-orange-500/20 border-orange-400/50 text-orange-200 shadow-sm shadow-orange-500/20",
+    activeClass: "bg-orange-600 border-orange-600 text-white shadow-xs",
   },
 ];
 
@@ -61,13 +61,13 @@ export function ProviderSelector({
       <TooltipTrigger asChild>
         <div
           className={cn(
-            "inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-0.5",
+            "inline-flex items-center gap-1 rounded-xl border border-[#D1D5DB] bg-white p-1 shadow-xs",
             disabled && "opacity-50 pointer-events-none",
           )}
           role="group"
           aria-label="LLM Provider Selector"
         >
-          <Server className="ml-2 mr-0.5 h-3.5 w-3.5 text-slate-300 hidden sm:inline" aria-hidden />
+          <Server className="ml-2 mr-1 h-4 w-4 text-[#4B5563] hidden sm:inline" aria-hidden />
           {PROVIDER_OPTIONS.map((opt) => {
             const info = statusById.get(opt.id);
             const isSelected = value === opt.id;
@@ -83,16 +83,18 @@ export function ProviderSelector({
                 }}
                 aria-pressed={isSelected}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1 text-xs font-medium transition-all",
+                  "inline-flex items-center gap-1.5 rounded-lg border border-transparent px-3 py-1.5 text-base font-semibold transition-colors",
                   isSelected
                     ? opt.activeClass
-                    : "text-slate-300 hover:bg-white/10 hover:text-white",
+                    : "text-[#374151] hover:bg-gray-100 hover:text-[#111827]",
                 )}
               >
                 <span
                   className={cn(
-                    "h-1.5 w-1.5 rounded-full shrink-0",
-                    isConfigured ? "bg-emerald-400" : "bg-amber-400",
+                    "h-2 w-2 rounded-full shrink-0",
+                    isConfigured
+                      ? isSelected ? "bg-emerald-200" : "bg-emerald-600"
+                      : "bg-amber-400",
                   )}
                   title={
                     isConfigured
@@ -106,17 +108,17 @@ export function ProviderSelector({
           })}
         </div>
       </TooltipTrigger>
-      <TooltipContent side="bottom" align="end" className="max-w-[20rem]">
-        <p className="font-medium text-white">LLM Provider Isolation</p>
-        <p className="mt-1 text-[11px] text-white/80 leading-snug">
+      <TooltipContent side="bottom" align="end" className="max-w-[22rem]">
+        <p className="font-bold text-[#111827] text-base">LLM Provider Isolation</p>
+        <p className="mt-1 text-sm text-[#374151] leading-snug">
           Routes every LLM operation across Existing RAG and Intelligent RAG
           (profiling, planning, refinement, answer generation) strictly through{" "}
-          <span className="font-semibold text-white">
+          <span className="font-bold text-[#111827]">
             {value === "groq" ? "Groq" : "OpenRouter"}
           </span>
           .
           {activeInfo && !activeInfo.configured && (
-            <span className="mt-1 block text-amber-300">
+            <span className="mt-1.5 block font-medium text-amber-700">
               Note: {activeInfo.label} API key is currently missing in backend .env.
             </span>
           )}

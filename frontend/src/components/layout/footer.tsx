@@ -44,35 +44,38 @@ export function Footer() {
   });
 
   return (
-    <footer ref={rootRef} className="relative mt-auto backdrop-blur-xs">
+    <footer
+      ref={rootRef}
+      className="relative mt-auto bg-[#F8FAFC] border-t border-[#D1D5DB] text-[#111827]"
+    >
       <motion.div
         variants={footerStaggerVariants}
         initial="hidden"
         animate={isInView ? "visible" : "hidden"}
-        className="mx-auto grid max-w-9xl auto-rows-auto grid-cols-1 gap-8 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-8"
+        className="mx-auto grid max-w-10xl auto-rows-auto grid-cols-1 gap-8 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-10"
       >
         {/* Brand */}
         <motion.div variants={footerBlockVariants} className="md:col-span-2">
           <Link to="/" className="mb-4 flex items-center gap-3">
             <img src="/logo.svg" alt="RAG PDF Chat" className="h-10 w-10" />
-            <span className="text-xl font-medium text-white">
+            <span className="text-2xl font-bold text-[#111827]">
               {APP_CONFIG.name}
             </span>
           </Link>
-          <p className="max-w-md text-sm text-white/80">
+          <p className="max-w-xl text-lg text-[#374151] leading-relaxed">
             {APP_CONFIG.description}
           </p>
         </motion.div>
 
         {/* Navigation */}
         <motion.div variants={footerBlockVariants}>
-          <h3 className="mb-4 font-medium text-white">Navigation</h3>
-          <ul className="space-y-2">
+          <h3 className="mb-4 text-xl font-bold text-[#111827]">Navigation</h3>
+          <ul className="space-y-2.5">
             {NAV_LINKS.map((link) => (
               <li key={link.href}>
                 <Link
                   to={link.href}
-                  className="text-sm text-white/80 transition-colors hover:text-white"
+                  className="text-lg text-[#374151] transition-colors hover:text-[#2563EB]"
                 >
                   {link.label}
                 </Link>
@@ -83,13 +86,13 @@ export function Footer() {
 
         {/* Tech stack */}
         <motion.div variants={footerBlockVariants}>
-          <h3 className="mb-4 font-medium text-white">Built With</h3>
-          <ul className="space-y-2">
+          <h3 className="mb-4 text-xl font-bold text-[#111827]">Built With</h3>
+          <ul className="space-y-2.5">
             {TECH_STACK.slice(0, 5).map((tech) => (
               <li key={tech.name}>
-                <span className="flex items-center gap-2 text-sm text-white/80">
+                <span className="flex items-center gap-2 text-lg text-[#374151]">
                   {tech.name}
-                  <span className="text-xs capitalize text-sky-500">
+                  <span className="text-base capitalize text-[#2563EB] font-medium">
                     ({tech.category})
                   </span>
                 </span>
@@ -101,9 +104,9 @@ export function Footer() {
         {/* Bottom bar */}
         <motion.div
           variants={footerBlockVariants}
-          className="col-span-full mt-2 flex flex-col items-center justify-center border-t border-white/10 pt-6 sm:flex-row"
+          className="col-span-full mt-2 flex flex-col items-center justify-center border-t border-[#D1D5DB] pt-6 sm:flex-row"
         >
-          <span className="text-center text-sm text-white/70">
+          <span className="text-center text-base text-[#4B5563]">
             &copy; {new Date().getFullYear()}. All rights reserved.
           </span>
         </motion.div>

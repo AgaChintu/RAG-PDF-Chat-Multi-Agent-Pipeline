@@ -31,24 +31,24 @@ export function ComparisonView({
   const { existing, intelligent, summary } = comparison;
 
   return (
-    <div className="space-y-3 rounded-2xl border border-sky-400/25 bg-slate-950/60 p-3 sm:p-4">
+    <div className="space-y-4 rounded-2xl border border-[#D1D5DB] bg-[#F8FAFC] p-4 sm:p-6">
       {/* Objective Comparison Summary */}
-      <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
+      <div className="rounded-xl border border-[#D1D5DB] bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+          <span className="text-base font-bold uppercase tracking-wider text-[#2563EB]">
             Side-by-Side Pipeline Comparison
           </span>
-          <span className="text-[11px] text-slate-300">
-            Existing: {summary.existing_time_s.toFixed(2)}s ({summary.existing_chunk_count} chunks) ·
+          <span className="text-base font-medium text-[#374151]">
+            Existing: {summary.existing_time_s.toFixed(2)}s ({summary.existing_chunk_count} chunks) &bull;{" "}
             Intelligent: {summary.intelligent_time_s.toFixed(2)}s ({summary.intelligent_chunk_count}{" "}
             chunks, {summary.generated_query_count} queries)
           </span>
         </div>
 
-        <ul className="mt-2 space-y-1 text-xs text-slate-200">
+        <ul className="mt-2.5 space-y-1.5 text-base text-[#374151]">
           {summary.notes.map((note, idx) => (
-            <li key={idx} className="flex items-start gap-1.5">
-              <span className="text-sky-400">•</span>
+            <li key={idx} className="flex items-start gap-2">
+              <span className="text-[#2563EB] font-bold">&bull;</span>
               <span>{note}</span>
             </li>
           ))}
@@ -56,29 +56,29 @@ export function ComparisonView({
       </div>
 
       {/* Two Independent Panels */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Left: EXISTING RAG */}
-        <div className="flex flex-col rounded-xl border border-emerald-400/25 bg-white/[0.03] p-3">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
-              <Zap className="h-3.5 w-3.5" />
+        <div className="flex flex-col rounded-xl border border-emerald-300 bg-white p-5 shadow-xs">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#D1D5DB] pb-3">
+            <span className="inline-flex items-center gap-2 text-lg font-bold text-emerald-800">
+              <Zap className="h-5 w-5 text-emerald-600" />
               EXISTING RAG (Baseline)
             </span>
-            <div className="flex items-center gap-2 text-[11px] text-slate-300">
+            <div className="flex items-center gap-2 text-sm font-medium text-[#374151]">
               <span className="inline-flex items-center gap-1">
-                <Clock className="h-3 w-3" />
+                <Clock className="h-4 w-4" />
                 {existing.processing_time.toFixed(2)}s
               </span>
               {existing.model_used && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px]">
-                  <Cpu className="h-2.5 w-2.5" />
+                <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 border border-[#D1D5DB] px-2.5 py-0.5 text-sm">
+                  <Cpu className="h-3.5 w-3.5 text-[#2563EB]" />
                   {existing.provider_used ? `${existing.provider_used}: ` : ""}
                   {existing.model_used.split("/").pop()}
                 </span>
               )}
               {existing.fallback_used && (
                 <span
-                  className="inline-flex items-center rounded-full bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 text-[10px] text-amber-200"
+                  className="inline-flex items-center rounded-full bg-amber-50 border border-amber-300 px-2.5 py-0.5 text-sm font-semibold text-amber-800"
                   title={existing.fallback_reason || "Fallback model used"}
                 >
                   Fallback
@@ -87,7 +87,7 @@ export function ComparisonView({
             </div>
           </div>
 
-          <div className="flex-1 text-sm text-white/95 whitespace-pre-wrap break-words leading-relaxed">
+          <div className="flex-1 text-xl text-[#111827] whitespace-pre-wrap break-words leading-relaxed">
             {existing.answer}
           </div>
 
@@ -113,34 +113,34 @@ export function ComparisonView({
           )}
 
           {/* Baseline retrieved chunks expandable */}
-          <div className="mt-3 rounded-lg border border-white/10 bg-slate-950/40 text-xs">
+          <div className="mt-4 rounded-xl border border-[#D1D5DB] bg-[#F8FAFC] text-base">
             <button
               type="button"
               onClick={() => setShowBaselineChunks((p) => !p)}
-              className="flex w-full items-center justify-between px-2.5 py-2 text-left text-emerald-200 hover:bg-white/5 rounded-lg"
+              className="flex w-full items-center justify-between px-4 py-2.5 text-left text-emerald-800 hover:bg-gray-100 rounded-xl font-semibold"
             >
-              <span className="inline-flex items-center gap-1.5 font-medium">
+              <span className="inline-flex items-center gap-2">
                 {showBaselineChunks ? (
-                  <ChevronDown className="h-3.5 w-3.5" />
+                  <ChevronDown className="h-5 w-5" />
                 ) : (
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <ChevronRight className="h-5 w-5" />
                 )}
-                Baseline Retrieval &amp; Citations ({existing.retrieved_chunks.length} chunks · pages{" "}
+                Baseline Retrieval &amp; Citations ({existing.retrieved_chunks.length} chunks &bull; pages{" "}
                 {summary.existing_unique_pages.join(", ") || "N/A"})
               </span>
             </button>
             {showBaselineChunks && (
-              <div className="space-y-1.5 border-t border-white/10 p-2.5 max-h-48 overflow-y-auto">
+              <div className="space-y-2 border-t border-[#D1D5DB] p-3 max-h-56 overflow-y-auto">
                 {existing.retrieved_chunks.map((c, idx) => (
                   <div
                     key={idx}
-                    className="rounded border border-white/10 bg-white/[0.02] p-2 text-[11px]"
+                    className="rounded-lg border border-[#D1D5DB] bg-white p-3 text-base"
                   >
-                    <p className="font-semibold text-emerald-300">
-                      <FileText className="mr-1 inline h-3 w-3" />
+                    <p className="font-bold text-emerald-700 text-sm">
+                      <FileText className="mr-1.5 inline h-4 w-4" />
                       Page {c.display_page}
                     </p>
-                    <p className="mt-1 text-slate-200 line-clamp-3">{c.text}</p>
+                    <p className="mt-1 text-[#374151] line-clamp-3">{c.text}</p>
                   </div>
                 ))}
               </div>
@@ -149,27 +149,27 @@ export function ComparisonView({
         </div>
 
         {/* Right: INTELLIGENT RAG */}
-        <div className="flex flex-col rounded-xl border border-purple-400/30 bg-white/[0.03] p-3">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-300">
-              <BrainCircuit className="h-3.5 w-3.5" />
+        <div className="flex flex-col rounded-xl border border-purple-300 bg-white p-5 shadow-xs">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#D1D5DB] pb-3">
+            <span className="inline-flex items-center gap-2 text-lg font-bold text-purple-800">
+              <BrainCircuit className="h-5 w-5 text-purple-700" />
               INTELLIGENT RAG (New)
             </span>
-            <div className="flex items-center gap-2 text-[11px] text-slate-300">
+            <div className="flex items-center gap-2 text-sm font-medium text-[#374151]">
               <span className="inline-flex items-center gap-1">
-                <Clock className="h-3 w-3" />
+                <Clock className="h-4 w-4" />
                 {intelligent.processing_time.toFixed(2)}s
               </span>
               {intelligent.model_used && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px]">
-                  <Cpu className="h-2.5 w-2.5" />
+                <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 border border-[#D1D5DB] px-2.5 py-0.5 text-sm">
+                  <Cpu className="h-3.5 w-3.5 text-[#2563EB]" />
                   {intelligent.provider_used ? `${intelligent.provider_used}: ` : ""}
                   {intelligent.model_used.split("/").pop()}
                 </span>
               )}
               {intelligent.fallback_used && (
                 <span
-                  className="inline-flex items-center rounded-full bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 text-[10px] text-amber-200"
+                  className="inline-flex items-center rounded-full bg-amber-50 border border-amber-300 px-2.5 py-0.5 text-sm font-semibold text-amber-800"
                   title={intelligent.fallback_reason || "Fallback model used"}
                 >
                   Fallback
@@ -178,7 +178,7 @@ export function ComparisonView({
             </div>
           </div>
 
-          <div className="flex-1 text-sm text-white/95 whitespace-pre-wrap break-words leading-relaxed">
+          <div className="flex-1 text-xl text-[#111827] whitespace-pre-wrap break-words leading-relaxed">
             {intelligent.answer}
           </div>
 

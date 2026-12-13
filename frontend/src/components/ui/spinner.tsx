@@ -28,10 +28,10 @@ const Spinner = React.forwardRef<HTMLDivElement, SpinnerProps>(
     };
 
     const colorClasses = {
-      default: "border-slate-600 border-t-slate-300",
+      default: "border-gray-300 border-t-[#2563EB]",
       white: "border-white/30 border-t-white",
-      purple: "border-purple-900 border-t-purple-400",
-      blue: "border-blue-900 border-t-blue-400",
+      purple: "border-blue-200 border-t-[#2563EB]",
+      blue: "border-blue-200 border-t-[#2563EB]",
     };
 
     return (

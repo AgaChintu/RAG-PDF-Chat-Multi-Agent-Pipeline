@@ -24,6 +24,7 @@ import {
   updateEntryVisual,
   type ChatRequestStatus,
   type ChatState,
+  type CommandRequestOptions,
   type LastFailedRequest,
 } from "@/lib/chat-state";
 import type {
@@ -33,7 +34,7 @@ import type {
   VisualGenerationMode,
 } from "@/types";
 
-export type { ChatRequestStatus, LastFailedRequest };
+export type { ChatRequestStatus, CommandRequestOptions, LastFailedRequest };
 
 interface UseChatReturn extends ChatState {
   sendMessage: (
@@ -43,6 +44,7 @@ interface UseChatReturn extends ChatState {
     pipeline?: RagPipelineId,
     provider?: LlmProviderId,
     visualMode?: VisualGenerationMode,
+    commandOpts?: CommandRequestOptions,
   ) => Promise<void>;
   sendMessageStreaming: (
     message: string,
@@ -51,6 +53,7 @@ interface UseChatReturn extends ChatState {
     pipeline?: RagPipelineId,
     provider?: LlmProviderId,
     visualMode?: VisualGenerationMode,
+    commandOpts?: CommandRequestOptions,
   ) => void;
   sendComparison: (
     message: string,
@@ -58,6 +61,7 @@ interface UseChatReturn extends ChatState {
     includeSources?: boolean,
     provider?: LlmProviderId,
     visualMode?: VisualGenerationMode,
+    commandOpts?: CommandRequestOptions,
   ) => Promise<void>;
   retryVisualGeneration: (params: {
     requestId: string;
@@ -199,6 +203,7 @@ export function useChat(): UseChatReturn {
       pipeline: RagPipelineId = "existing",
       provider?: LlmProviderId,
       visualMode?: VisualGenerationMode,
+      commandOpts?: CommandRequestOptions,
     ) => {
       abortRef.current?.abort();
       const reqId = ++streamGenerationRef.current;
@@ -210,6 +215,7 @@ export function useChat(): UseChatReturn {
         visualMode,
         includeSources,
         pipeline,
+        commandOpts,
       };
 
       setState((prev) =>
@@ -221,6 +227,7 @@ export function useChat(): UseChatReturn {
               : provider
                 ? `Running Existing RAG (${provider})...`
                 : null,
+          pipelineStage: pipeline === "intelligent" ? "planning" : "starting",
         }),
       );
 
@@ -232,6 +239,7 @@ export function useChat(): UseChatReturn {
           pipeline,
           provider,
           visualMode,
+          commandOpts,
         );
         if (reqId !== streamGenerationRef.current) return;
 
@@ -247,6 +255,7 @@ export function useChat(): UseChatReturn {
             fallbackUsed: response.fallback_used ?? response.intelligent_trace?.fallback_used,
             fallbackReason: response.fallback_reason,
             pipelineUsed: response.pipeline_used ?? pipeline,
+            commandUsed: response.command_used ?? commandOpts?.command_name ?? undefined,
             intelligentTrace: response.intelligent_trace ?? undefined,
             visual: response.visual ?? undefined,
             fallbackReq,
@@ -283,6 +292,7 @@ export function useChat(): UseChatReturn {
       pipeline: RagPipelineId = "existing",
       provider?: LlmProviderId,
       visualMode?: VisualGenerationMode,
+      commandOpts?: CommandRequestOptions,
     ) => {
       // Cancel any in-flight SSE before starting a new turn (prevents overlapping streams).
       abortRef.current?.abort();
@@ -295,6 +305,7 @@ export function useChat(): UseChatReturn {
         visualMode,
         includeSources,
         pipeline,
+        commandOpts,
       };
 
       setState((prev) =>
@@ -304,6 +315,7 @@ export function useChat(): UseChatReturn {
             pipeline === "intelligent"
               ? `Profiling document & planning queries${provider ? ` (${provider})` : ""}...`
               : `Running baseline RAG pipeline${provider ? ` (${provider})` : ""}...`,
+          pipelineStage: pipeline === "intelligent" ? "planning" : "starting",
         }),
       );
 
@@ -318,11 +330,16 @@ export function useChat(): UseChatReturn {
           include_sources: includeSources,
           pipeline,
           visual_mode: visualMode,
+          ...(commandOpts ?? {}),
         },
         {
-          onStatus(_stage, statusMessage) {
+          onStatus(stage, statusMessage) {
             if (streamId !== streamGenerationRef.current) return;
-            setState((prev) => ({ ...prev, pipelineStatus: statusMessage }));
+            setState((prev) => ({
+              ...prev,
+              pipelineStatus: statusMessage,
+              pipelineStage: stage || prev.pipelineStage,
+            }));
           },
           onToken(text) {
             if (streamId !== streamGenerationRef.current) return;
@@ -343,6 +360,7 @@ export function useChat(): UseChatReturn {
                 fallbackUsed: meta.fallback_used ?? meta.intelligent_trace?.fallback_used,
                 fallbackReason: meta.fallback_reason,
                 pipelineUsed: meta.pipeline_used ?? pipeline,
+                commandUsed: meta.command_used ?? commandOpts?.command_name ?? undefined,
                 intelligentTrace: meta.intelligent_trace ?? undefined,
                 visual: meta.visual ?? undefined,
                 fallbackReq,
@@ -382,6 +400,7 @@ export function useChat(): UseChatReturn {
       includeSources = true,
       provider?: LlmProviderId,
       visualMode?: VisualGenerationMode,
+      commandOpts?: CommandRequestOptions,
     ) => {
       abortRef.current?.abort();
       const reqId = ++streamGenerationRef.current;
@@ -392,6 +411,7 @@ export function useChat(): UseChatReturn {
         provider,
         visualMode,
         includeSources,
+        commandOpts,
       };
 
       setState((prev) =>
@@ -409,6 +429,7 @@ export function useChat(): UseChatReturn {
           includeSources,
           provider,
           visualMode,
+          commandOpts,
         );
         if (reqId !== streamGenerationRef.current) return;
         const primaryAnswer =
@@ -433,6 +454,7 @@ export function useChat(): UseChatReturn {
                 comparison.existing.fallback_used,
             ),
             pipelineUsed: "intelligent",
+            commandUsed: commandOpts?.command_name ?? undefined,
             comparison,
             fallbackReq,
           }),
@@ -465,6 +487,7 @@ export function useChat(): UseChatReturn {
         last.includeSources ?? true,
         last.provider,
         last.visualMode,
+        last.commandOpts,
       );
     } else if (last.mode === "stream") {
       sendMessageStreaming(
@@ -474,6 +497,7 @@ export function useChat(): UseChatReturn {
         last.pipeline ?? "existing",
         last.provider,
         last.visualMode,
+        last.commandOpts,
       );
     } else {
       void sendMessage(
@@ -483,6 +507,7 @@ export function useChat(): UseChatReturn {
         last.pipeline ?? "existing",
         last.provider,
         last.visualMode,
+        last.commandOpts,
       );
     }
   }, [
@@ -502,6 +527,7 @@ export function useChat(): UseChatReturn {
       isLoading: false,
       streamingAnswer: null,
       pipelineStatus: null,
+      pipelineStage: null,
       requestStatus: "idle",
     }));
   }, []);

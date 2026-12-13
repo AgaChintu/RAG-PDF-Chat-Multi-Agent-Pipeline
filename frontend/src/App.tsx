@@ -25,16 +25,16 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 function AppFallback() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
-      <div className="text-center max-w-md px-6">
-        <h1 className="text-2xl font-bold mb-3">Something went wrong</h1>
-        <p className="text-white/90 mb-6">
+    <div className="min-h-screen flex items-center justify-center bg-white text-[#111827]">
+      <div className="text-center max-w-lg px-8 py-10 bg-white border border-[#D1D5DB] rounded-2xl shadow-sm">
+        <h1 className="text-3xl font-bold mb-4 text-[#111827]">Something went wrong</h1>
+        <p className="text-xl text-[#374151] mb-8 leading-relaxed">
           An unexpected error occurred. The issue has been reported
           automatically.
         </p>
         <button
           onClick={() => window.location.reload()}
-          className="px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-medium transition-colors"
+          className="px-8 py-3.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-lg font-semibold transition-colors"
         >
           Reload page
         </button>

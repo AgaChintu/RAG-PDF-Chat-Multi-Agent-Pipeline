@@ -125,7 +125,7 @@ export function SectionWrapper({
     <section
       id={id}
       className={cn(
-        "w-full max-w-9xl mx-auto px-2 sm:px-6 lg:px-8 py-4 md:py-6 xl:py-8",
+        "w-full max-w-10xl mx-auto px-4 sm:px-6 lg:px-10 py-6 md:py-8 xl:py-10",
         className,
       )}
     >

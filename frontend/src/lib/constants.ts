@@ -19,9 +19,23 @@ export const API_ENDPOINTS = {
   HEALTH: "/",
   STATUS: "/status",
   UPLOAD: "/upload",
+  DOCUMENTS: "/documents",
   ASK: "/ask",
   ASK_STREAM: "/ask/stream",
   COMPARE: "/compare",
+  EXPORT_PDF: "/export/pdf",
+  EXPORT_DOCX: "/export/docx",
+  AUTH_STATUS: "/auth/status",
+  AUTH_SIGNUP: "/auth/signup",
+  AUTH_LOGIN: "/auth/login",
+  AUTH_REFRESH: "/auth/refresh",
+  AUTH_LOGOUT: "/auth/logout",
+  AUTH_ME: "/auth/me",
+  COMMANDS: "/commands",
+  COMMANDS_PREVIEW: "/commands/preview",
+  COMMANDS_IMPORT: "/commands/import",
+  COMMANDS_EXPORT: "/commands/export",
+  COMMANDS_SEED: "/commands/seed-defaults",
   MODELS: "/models",
   VISUALS_GENERATE: "/visuals/generate",
   VISUALS_STATUS: "/visuals/status",
@@ -74,16 +88,25 @@ export const BREAKPOINTS = {
 } as const;
 
 /**
- * Maximum file size for PDF uploads (in bytes)
+ * Maximum file size for document uploads (in bytes)
  * Default: 50MB
  */
 export const MAX_FILE_SIZE = 50 * 1024 * 1024;
+
+/**
+ * Maximum number of documents submitted in a single upload request
+ */
+export const MAX_FILES_PER_UPLOAD = 10;
 
 /**
  * Supported file types for upload
  */
 export const SUPPORTED_FILE_TYPES = {
   pdf: ["application/pdf", ".pdf"],
+  docx: [
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".docx",
+  ],
 } as const;
 
 /**

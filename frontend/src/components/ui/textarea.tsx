@@ -79,17 +79,17 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           ref={textareaRef}
           className={cn(
             // Base styles
-            "block min-h-[100px] w-full max-w-full rounded-xl border bg-white/5 px-4 py-3 text-sm text-white placeholder:text-slate-300",
+            "block min-h-[100px] w-full max-w-full rounded-xl border bg-white px-4 py-3 text-lg sm:text-xl text-[#111827] placeholder:text-[#6B7280]",
             // Focus styles
-            "focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50",
+            "focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]",
             // Transition
             "transition-all duration-200",
             // Disabled styles
             "disabled:cursor-not-allowed disabled:opacity-50",
             // Error styles
             error
-              ? "border-red-500/50 focus:ring-red-500/50 focus:border-red-500/50"
-              : "border-white/20",
+              ? "border-red-500 focus:ring-red-500/25 focus:border-red-500"
+              : "border-[#D1D5DB]",
             // Resize behavior
             autoResize ? "resize-none overflow-hidden" : "resize-y",
             // Bottom padding for character count
@@ -107,10 +107,10 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         {showCount && (
           <div
             className={cn(
-              "absolute bottom-2 right-3 text-xs",
+              "absolute bottom-2 right-3 text-sm font-medium",
               maxLength && charCount >= maxLength
-                ? "text-red-400"
-                : "text-slate-300",
+                ? "text-red-600"
+                : "text-[#4B5563]",
             )}
           >
             {charCount}

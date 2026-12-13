@@ -29,18 +29,49 @@ logger = logging.getLogger(__name__)
 _PRIORITY_WEIGHT: dict[str, float] = {"high": 1.25, "medium": 1.0, "low": 0.8}
 
 
-def _stable_chunk_id(doc: Document, fallback_doc_id: str) -> tuple[str, str, str, int, int]:
-    """Return ``(chunk_id, document_id, file_name, page, chunk_index)``."""
+def _stable_chunk_id(
+    doc: Document, fallback_doc_id: str
+) -> tuple[str, str, str, str, int, int, str | None, str | None]:
+    """Return ``(chunk_id, document_id, file_name, doc_type, page, chunk_index, location_label, section_title)``."""
     meta = doc.metadata or {}
-    file_name = str(meta.get("source_file") or meta.get("source") or "document.pdf")
+    file_name = str(
+        meta.get("document_name")
+        or meta.get("source_file")
+        or meta.get("source")
+        or "document.pdf"
+    )
     document_id = str(meta.get("document_id") or fallback_doc_id)
-    raw_page = meta.get("page", 0)
-    page = int(raw_page) if str(raw_page).lstrip("-").isdigit() else 0
+    doc_type = str(
+        meta.get("document_type")
+        or ("docx" if file_name.lower().endswith(".docx") else "pdf")
+    ).lower()
+
+    if doc_type == "docx":
+        page = 0
+        sec_idx = meta.get("section_index", 0)
+        section_title = str(meta.get("section_title") or "").strip() or None
+        location_label = str(meta.get("location_label") or "").strip() or None
+        if not location_label:
+            p_start = meta.get("paragraph_start")
+            p_end = meta.get("paragraph_end")
+            if sec_idx:
+                location_label = f"Section {sec_idx}" + (f" ({section_title[:40]})" if section_title else "")
+            elif p_start is not None:
+                location_label = f"Paragraph {p_start}" if p_end in (None, p_start) else f"Paragraphs {p_start}-{p_end}"
+            else:
+                location_label = "Document body"
+    else:
+        raw_page = meta.get("page", 0)
+        page = int(raw_page) if str(raw_page).lstrip("-").isdigit() else 0
+        sec_idx = 0
+        section_title = None
+        location_label = str(meta.get("location_label") or "").strip() or None
+
     raw_cidx = meta.get("chunk_index", -1)
     chunk_index = int(raw_cidx) if str(raw_cidx).lstrip("-").isdigit() else -1
     text_hash = hashlib.sha256(doc.page_content.encode("utf-8", errors="ignore")).hexdigest()[:10]
-    chunk_id = f"{document_id}:p{page}:c{chunk_index}:{text_hash}"
-    return chunk_id, document_id, file_name, page, chunk_index
+    chunk_id = f"{document_id}:p{page}:s{sec_idx}:c{chunk_index}:{text_hash}"
+    return chunk_id, document_id, file_name, doc_type, page, chunk_index, location_label, section_title
 
 
 def _tokenize(text: str) -> set[str]:
@@ -69,8 +100,11 @@ class FusedCandidate:
     chunk_id: str
     document_id: str
     file_name: str
+    document_type: str
     page: int
     display_page: int
+    location_label: str | None
+    section_title: str | None
     chunk_index: int
     document: Document
     raw_scores: list[float] = field(default_factory=list)
@@ -85,8 +119,11 @@ class FusedCandidate:
             chunk_id=self.chunk_id,
             document_id=self.document_id,
             file_name=self.file_name,
+            document_type=self.document_type,
             page=self.page,
             display_page=self.display_page,
+            location_label=self.location_label,
+            section_title=self.section_title,
             chunk_index=self.chunk_index,
             text=self.document.page_content,
             raw_scores=[round(float(s), 4) for s in self.raw_scores],
@@ -149,16 +186,21 @@ class ResultFusionService:
             for rank_0, (doc, raw_score) in enumerate(hits):
                 if not doc.page_content or not doc.page_content.strip():
                     continue
-                cid, doc_id, fname, page, cidx = _stable_chunk_id(doc, default_document_id)
-                display_page = page + 1 if page >= 0 else 1
+                cid, doc_id, fname, doc_type, page, cidx, loc_label, sec_title = _stable_chunk_id(
+                    doc, default_document_id
+                )
+                display_page = 0 if doc_type == "docx" else (page + 1 if page >= 0 else 1)
                 cand = pool.get(cid)
                 if cand is None:
                     cand = FusedCandidate(
                         chunk_id=cid,
                         document_id=doc_id,
                         file_name=fname,
+                        document_type=doc_type,
                         page=page,
                         display_page=display_page,
+                        location_label=loc_label,
+                        section_title=sec_title,
                         chunk_index=cidx,
                         document=doc,
                     )
@@ -241,15 +283,30 @@ class RerankingService:
 
         ranked = sorted(pool, key=lambda c: c.rerank_score, reverse=True)
 
-        # Diversity-aware selection: reserve slots across distinct evaluation dimensions
-        # before filling remaining slots by highest rerank_score.
+        # Diversity-aware selection: ensure both distinct documents (in multi-doc sessions)
+        # and distinct evaluation dimensions get representation before filling remaining slots.
         selected: list[FusedCandidate] = []
         selected_ids: set[str] = set()
         seen_dims: set[str] = set()
+        seen_docs: set[str] = set()
+        unique_docs = {c.document_id for c in ranked if c.document_id}
+
+        if len(unique_docs) > 1:
+            for cand in ranked:
+                if len(selected) >= limit:
+                    break
+                if cand.document_id and cand.document_id not in seen_docs:
+                    selected.append(cand)
+                    selected_ids.add(cand.chunk_id)
+                    seen_docs.add(cand.document_id)
+                    if cand.matched_dimensions:
+                        seen_dims.add(cand.matched_dimensions[0])
 
         for cand in ranked:
             if len(selected) >= limit:
                 break
+            if cand.chunk_id in selected_ids:
+                continue
             primary_dim = cand.matched_dimensions[0] if cand.matched_dimensions else "General"
             if primary_dim not in seen_dims:
                 selected.append(cand)

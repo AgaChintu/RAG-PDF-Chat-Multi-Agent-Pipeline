@@ -23,19 +23,19 @@ import { cn } from "@/lib/utils";
 
 // Outer shell: shadow and border must not sit on the same layer as overflow-hidden
 // (that clips box-shadow). Inner layer keeps blur + rounded clip.
-const glassCardShellVariants = cva("relative border border-white/10", {
+const glassCardShellVariants = cva("relative border border-[#D1D5DB] bg-white", {
   variants: {
     variant: {
-      default: "shadow-glass",
+      default: "shadow-sm",
       hover:
-        "shadow-glass transition-all duration-300 hover:border-white/20 hover:shadow-glass-lg hover:scale-[1.02]",
-      glow: "shadow-glow animate-pulse-glow",
-      outline: "bg-transparent border-2",
+        "shadow-sm transition-all duration-200 hover:border-blue-300 hover:shadow-md",
+      glow: "shadow-md border-blue-300",
+      outline: "bg-white border-2 border-[#D1D5DB]",
     },
     radius: {
-      default: "rounded-[20px]",
+      default: "rounded-2xl",
       sm: "rounded-xl",
-      lg: "rounded-[28px]",
+      lg: "rounded-3xl",
       full: "rounded-full",
     },
   },
@@ -46,7 +46,7 @@ const glassCardShellVariants = cva("relative border border-white/10", {
 });
 
 const glassCardInnerVariants = cva(
-  "h-full min-h-0 w-full bg-transparent backdrop-blur-[2px] overflow-hidden",
+  "h-full min-h-0 w-full bg-white overflow-hidden",
   {
     variants: {
       radius: {
@@ -115,7 +115,7 @@ const GlassCardTitle = React.forwardRef<
   <h3
     ref={ref}
     className={cn(
-      "text-xl font-semibold leading-none tracking-tight text-white",
+      "text-2xl font-bold leading-snug tracking-tight text-[#111827]",
       className,
     )}
     {...props}
@@ -130,7 +130,7 @@ const GlassCardDescription = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, ...props }, ref) => (
-  <p ref={ref} className={cn("text-sm text-white/90", className)} {...props} />
+  <p ref={ref} className={cn("text-lg text-[#374151] leading-relaxed", className)} {...props} />
 ));
 GlassCardDescription.displayName = "GlassCardDescription";
 
@@ -141,7 +141,7 @@ const GlassCardContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("text-white", className)} {...props} />
+  <div ref={ref} className={cn("text-[#111827]", className)} {...props} />
 ));
 GlassCardContent.displayName = "GlassCardContent";
 
@@ -154,7 +154,7 @@ const GlassCardFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("flex items-center pt-4 border-t border-white/10", className)}
+    className={cn("flex items-center pt-4 border-t border-[#D1D5DB]", className)}
     {...props}
   />
 ));

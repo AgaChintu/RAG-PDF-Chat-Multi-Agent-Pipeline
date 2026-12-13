@@ -74,13 +74,16 @@ class SynthesizerAgent(BaseAgent):
                 )
             )
             if use_meta:
-                res = self.llm_service.generate_answer_with_meta(
-                    question=question,
-                    context_docs=chunks,
-                    model=model,
-                    selected_provider=provider,
-                    request_id=context.get("request_id"),
-                )
+                meta_kwargs: dict[str, Any] = {
+                    "question": question,
+                    "context_docs": chunks,
+                    "model": model,
+                    "selected_provider": provider,
+                    "request_id": context.get("request_id"),
+                }
+                if context.get("custom_instructions"):
+                    meta_kwargs["custom_instructions"] = context["custom_instructions"]
+                res = self.llm_service.generate_answer_with_meta(**meta_kwargs)
                 answer = res.content
                 model_used = res.model_used
                 processing_time = round(res.duration_ms / 1000.0, 4)

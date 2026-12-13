@@ -22,9 +22,16 @@ faiss-cpu>=1.7.4
 # Local embeddings fallback (no API key; CPU; pulls torch)
 sentence-transformers>=2.2.0
 
-# PDF Processing
+# Document Processing (PDF + Microsoft Word .docx)
 pypdf>=3.17.0
+# Lightweight OOXML parser used to extract paragraphs, headings, and tables from .docx files and export Word docs
+python-docx>=1.1.0
 fonttools>=4.0.0
+
+# Chat Export (A4 PDF + Rich Markdown AST + Image Handling)
+reportlab>=4.2.0
+pillow>=10.0.0
+markdown-it-py>=3.0.0
 
 # Environment
 python-dotenv>=1.0.0

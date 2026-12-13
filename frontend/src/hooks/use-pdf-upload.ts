@@ -13,17 +13,30 @@
 
 import * as React from "react";
 import { api, ApiError } from "@/lib/api";
+import type {
+  DocumentUploadItemResult,
+  IndexedDocumentInfo,
+  UploadResponse,
+} from "@/types";
 
 interface PDFUploadState {
   isUploading: boolean;
   isLoaded: boolean;
   fileName: string | null;
   chunksCreated: number | null;
+  documents: IndexedDocumentInfo[];
+  totalSessionChunks: number;
+  lastUploadResults: DocumentUploadItemResult[];
+  isRemovingId: string | null;
   error: string | null;
 }
 
 interface UsePDFUploadReturn extends PDFUploadState {
   uploadPDF: (file: File) => Promise<void>;
+  uploadDocuments: (files: File[], replace?: boolean) => Promise<UploadResponse | null>;
+  loadDocuments: () => Promise<void>;
+  removeDocument: (documentId: string) => Promise<void>;
+  clearAllDocuments: () => Promise<void>;
   reset: () => void;
 }
 
@@ -32,54 +45,139 @@ const initialState: PDFUploadState = {
   isLoaded: false,
   fileName: null,
   chunksCreated: null,
+  documents: [],
+  totalSessionChunks: 0,
+  lastUploadResults: [],
+  isRemovingId: null,
   error: null,
 };
 
+function summarizeDocumentNames(docs: IndexedDocumentInfo[]): string | null {
+  if (docs.length === 0) return null;
+  if (docs.length === 1) return docs[0].file_name;
+  return `${docs.length} documents (${docs
+    .slice(0, 2)
+    .map((d) => d.file_name)
+    .join(", ")}${docs.length > 2 ? ", …" : ""})`;
+}
+
 /**
- * Hook for PDF upload functionality
- * 
- * @returns Upload state and methods
+ * Hook for single & multi-document upload + session knowledge base management.
  */
 export function usePDFUpload(): UsePDFUploadReturn {
   const [state, setState] = React.useState<PDFUploadState>(initialState);
 
-  /**
-   * Upload a PDF file to the backend
-   */
-  const uploadPDF = React.useCallback(async (file: File) => {
-    setState((prev) => ({
-      ...prev,
-      isUploading: true,
-      error: null,
-    }));
-
+  const loadDocuments = React.useCallback(async () => {
     try {
-      const response = await api.uploadPDF(file);
+      const res = await api.getDocuments();
+      const docs = res.documents ?? [];
+      const totalChunks = res.total_chunks ?? 0;
+      setState((prev) => ({
+        ...prev,
+        isLoaded: docs.length > 0 && totalChunks > 0,
+        documents: docs,
+        totalSessionChunks: totalChunks,
+        fileName: summarizeDocumentNames(docs),
+        chunksCreated: docs.length > 0 ? totalChunks : null,
+      }));
+    } catch {
+      /* Ignore initial load errors when backend is starting or unreachable */
+    }
+  }, []);
 
-      setState({
-        isUploading: false,
-        isLoaded: true,
-        fileName: file.name,
-        chunksCreated: response.chunks_created,
+  const uploadDocuments = React.useCallback(
+    async (files: File[], replace = false): Promise<UploadResponse | null> => {
+      if (files.length === 0) return null;
+      setState((prev) => ({
+        ...prev,
+        isUploading: true,
         error: null,
-      });
+      }));
+
+      try {
+        const response = await api.uploadDocuments(files, replace);
+        const sessionDocs = response.session_documents ?? [];
+        const totalChunks =
+          response.total_session_chunks ?? response.chunks_created;
+
+        setState({
+          isUploading: false,
+          isLoaded: sessionDocs.length > 0 || totalChunks > 0,
+          fileName:
+            summarizeDocumentNames(sessionDocs) ??
+            response.file_name ??
+            files[0].name,
+          chunksCreated: totalChunks,
+          documents: sessionDocs,
+          totalSessionChunks: totalChunks,
+          lastUploadResults: response.documents ?? [],
+          isRemovingId: null,
+          error: null,
+        });
+        return response;
+      } catch (error) {
+        const message =
+          error instanceof ApiError
+            ? error.detail
+            : "Failed to upload documents. Please try again.";
+
+        setState((prev) => ({
+          ...prev,
+          isUploading: false,
+          error: message,
+        }));
+        return null;
+      }
+    },
+    [],
+  );
+
+  const uploadPDF = React.useCallback(
+    async (file: File) => {
+      await uploadDocuments([file]);
+    },
+    [uploadDocuments],
+  );
+
+  const removeDocument = React.useCallback(async (documentId: string) => {
+    setState((prev) => ({ ...prev, isRemovingId: documentId, error: null }));
+    try {
+      const res = await api.deleteDocument(documentId);
+      const remaining = res.documents ?? [];
+      setState((prev) => ({
+        ...prev,
+        isLoaded: remaining.length > 0 && res.remaining_chunks > 0,
+        documents: remaining,
+        totalSessionChunks: res.remaining_chunks,
+        fileName: summarizeDocumentNames(remaining),
+        chunksCreated: remaining.length > 0 ? res.remaining_chunks : null,
+        lastUploadResults: [],
+        isRemovingId: null,
+        error: null,
+      }));
     } catch (error) {
       const message =
         error instanceof ApiError
           ? error.detail
-          : "Failed to upload PDF. Please try again.";
-
-      setState((prev) => ({
-        ...prev,
-        isUploading: false,
-        error: message,
-      }));
+          : "Failed to remove document from knowledge base.";
+      setState((prev) => ({ ...prev, isRemovingId: null, error: message }));
     }
   }, []);
 
-  /**
-   * Reset upload state
-   */
+  const clearAllDocuments = React.useCallback(async () => {
+    setState((prev) => ({ ...prev, isRemovingId: "__all__", error: null }));
+    try {
+      await api.clearDocuments();
+      setState(initialState);
+    } catch (error) {
+      const message =
+        error instanceof ApiError
+          ? error.detail
+          : "Failed to clear documents from knowledge base.";
+      setState((prev) => ({ ...prev, isRemovingId: null, error: message }));
+    }
+  }, []);
+
   const reset = React.useCallback(() => {
     setState(initialState);
   }, []);
@@ -87,6 +185,10 @@ export function usePDFUpload(): UsePDFUploadReturn {
   return {
     ...state,
     uploadPDF,
+    uploadDocuments,
+    loadDocuments,
+    removeDocument,
+    clearAllDocuments,
     reset,
   };
 }

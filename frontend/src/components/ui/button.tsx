@@ -19,25 +19,26 @@ import { cn } from "@/lib/utils";
 // Button variant styles using class-variance-authority
 const buttonVariants = cva(
   // Base styles applied to all buttons
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-xl text-lg font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
         default:
-          "bg-gradient-to-r from-purple-800 via-blue-800 to-sky-700 text-white shadow-2xl shadow-blue-500/30 hover:shadow-blue-500/50 hover:from-purple-900 hover:via-blue-800 hover:to-sky-800 rounded-3xl",
+          "bg-[#2563EB] text-white shadow-sm hover:bg-[#1D4ED8]",
         destructive:
-          "bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-2xl shadow-red-500/30 hover:shadow-red-500/50 hover:scale-105",
+          "bg-red-600 text-white shadow-sm hover:bg-red-700",
         outline:
-          "border-2 border-white/20 bg-white/5 text-white hover:bg-white/10 hover:border-white/30",
-        secondary: "bg-white/10 text-white hover:bg-white/20 backdrop-blur-sm",
-        ghost: "text-white hover:bg-white/10",
-        link: "text-purple-400 underline-offset-4 hover:underline hover:text-purple-300",
+          "border-2 border-[#D1D5DB] bg-white text-[#111827] hover:bg-gray-50 hover:border-[#9CA3AF]",
+        secondary:
+          "border border-[#D1D5DB] bg-[#F3F4F6] text-[#111827] hover:bg-[#E5E7EB]",
+        ghost: "text-[#374151] hover:bg-gray-100 hover:text-[#111827]",
+        link: "text-[#2563EB] underline-offset-4 hover:underline hover:text-[#1D4ED8]",
       },
       size: {
-        default: "h-11 px-6 py-2",
-        sm: "h-9 px-4 text-xs",
-        lg: "h-14 px-8 text-base",
-        icon: "h-10 w-10",
+        default: "h-12 px-6 py-2.5 text-lg",
+        sm: "h-10 px-4 text-base",
+        lg: "h-14 px-8 text-xl",
+        icon: "h-11 w-11",
       },
     },
     defaultVariants: {

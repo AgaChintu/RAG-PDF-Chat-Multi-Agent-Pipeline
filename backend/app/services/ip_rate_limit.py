@@ -13,6 +13,7 @@ compared to the configured max — classic sliding window counter.
 
 from __future__ import annotations
 
+import math
 import threading
 import time
 from collections import deque
@@ -44,12 +45,19 @@ def client_ip(request: Request) -> str:
     return "unknown"
 
 
+def reset_rate_limits() -> None:
+    """Clear in-memory sliding-window counters (intended for automated tests)."""
+    with _lock:
+        _upload_hits.clear()
+        _ask_hits.clear()
+
+
 def _prune_and_allow(
     store: dict[str, deque[float]],
     key: str,
     max_events: int,
     window_seconds: float,
-) -> bool:
+) -> tuple[bool, int]:
     now = time.monotonic()
     cutoff = now - window_seconds
     with _lock:
@@ -60,9 +68,10 @@ def _prune_and_allow(
         while q and q[0] < cutoff:
             q.popleft()
         if len(q) >= max_events:
-            return False
+            retry_after = max(1, int(math.ceil(window_seconds - (now - q[0]))))
+            return False, retry_after
         q.append(now)
-        return True
+        return True, 0
 
 
 def check_upload_rate_limit(request: Request) -> None:
@@ -71,11 +80,15 @@ def check_upload_rate_limit(request: Request) -> None:
     if n <= 0:
         return
     ip = client_ip(request)
-    if not _prune_and_allow(_upload_hits, ip, n, 60.0):
+    allowed, retry_after = _prune_and_allow(_upload_hits, ip, n, 60.0)
+    if not allowed:
         raise HTTPException(
             status_code=429,
-            detail="Too many uploads from this address. Try again in a minute.",
-            headers={"Retry-After": "60"},
+            detail=(
+                f"Too many upload requests ({n}/min limit reached for this address). "
+                f"Try again in {retry_after}s."
+            ),
+            headers={"Retry-After": str(retry_after)},
         )
 
 
@@ -85,9 +98,10 @@ def check_ask_rate_limit(request: Request) -> None:
     if n <= 0:
         return
     ip = client_ip(request)
-    if not _prune_and_allow(_ask_hits, ip, n, 60.0):
+    allowed, retry_after = _prune_and_allow(_ask_hits, ip, n, 60.0)
+    if not allowed:
         raise HTTPException(
             status_code=429,
-            detail="Too many questions from this address. Try again in a minute.",
-            headers={"Retry-After": "60"},
+            detail=f"Too many questions from this address. Try again in {retry_after}s.",
+            headers={"Retry-After": str(retry_after)},
         )

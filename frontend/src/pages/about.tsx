@@ -74,12 +74,11 @@ const highlightIconGradients = [
 ];
 
 const aboutShellReveal = {
-  hidden: { opacity: 0 },
+  hidden: { opacity: 1 },
   visible: {
     opacity: 1,
     transition: {
-      duration: 0.78,
-      ease: [0.42, 0, 0.58, 1],
+      duration: 0.35,
     },
   },
 };
@@ -88,19 +87,18 @@ const aboutHeaderStagger = {
   hidden: {},
   visible: {
     transition: {
-      delayChildren: 0.22,
-      staggerChildren: 0.08,
+      delayChildren: 0.04,
+      staggerChildren: 0.04,
     },
   },
 };
 
 const aboutLineFade = {
-  hidden: { opacity: 0 },
+  hidden: { opacity: 1 },
   visible: {
     opacity: 1,
     transition: {
-      duration: 0.72,
-      ease: [0.42, 0, 0.58, 1],
+      duration: 0.3,
     },
   },
 };
@@ -139,17 +137,15 @@ const highlightContentStagger = {
 const highlightRowReveal = {
   hidden: {
     opacity: 1,
-    x: -14,
+    x: 0,
     y: 6,
-    clipPath: "inset(0 100% 0 0)",
   },
   visible: {
     opacity: 1,
     x: 0,
     y: 0,
-    clipPath: "inset(0 0% 0 0)",
     transition: {
-      duration: 0.56,
+      duration: 0.35,
       ease: [0.22, 1, 0.36, 1],
     },
   },
@@ -164,9 +160,8 @@ function ArchitectureCard({
 }) {
   const cardRef = React.useRef<HTMLDivElement | null>(null);
   const isInView = useInView(cardRef, {
-    once: false,
-    amount: 0.28,
-    margin: "0px 0px -8% 0px",
+    once: true,
+    amount: 0.1,
   });
 
   const iconGradient =
@@ -191,27 +186,25 @@ function ArchitectureCard({
             <motion.div
               variants={highlightRowReveal}
               className="mb-5 w-fit"
-              whileHover={{ rotate: 4, scale: 1.06 }}
+              whileHover={{ scale: 1.06 }}
               transition={{ type: "spring", stiffness: 320 }}
             >
               <div
-                className={`w-12 h-12 rounded-xl bg-gradient-to-br ${iconGradient} p-[1px] shadow-lg shadow-black/25`}
+                className={`w-13 h-13 p-3 rounded-xl bg-gradient-to-br ${iconGradient} flex items-center justify-center shadow-sm`}
               >
-                <div className="flex h-full w-full items-center justify-center rounded-[11px] border border-white/10 bg-slate-950/80 backdrop-blur-sm">
-                  <item.icon className="w-6 h-6 text-white" />
-                </div>
+                <item.icon className="w-7 h-7 text-white" />
               </div>
             </motion.div>
 
             <motion.h3
               variants={highlightRowReveal}
-              className="mb-2 text-lg font-semibold text-white"
+              className="heading-3 mb-2 text-[#111827]"
             >
               {item.title}
             </motion.h3>
             <motion.p
               variants={highlightRowReveal}
-              className="text-sm leading-relaxed text-white/90"
+              className="text-lg leading-relaxed text-[#374151]"
             >
               {item.description}
             </motion.p>
@@ -227,32 +220,29 @@ export function AboutPage() {
   const sourceRef = React.useRef<HTMLDivElement | null>(null);
 
   const headerInView = useInView(headerRef, {
-    once: false,
-    amount: 0.25,
-    margin: "0px 0px 14% 0px",
+    once: true,
+    amount: 0.1,
   });
   const sourceInView = useInView(sourceRef, {
-    once: false,
-    amount: 0.32,
-    margin: "0px 0px -12% 0px",
+    once: true,
+    amount: 0.1,
   });
 
   return (
     <PageWrapper showBackground showFooter className="w-full overflow-x-clip">
       <SectionWrapper>
         {/* Header */}
-        <div ref={headerRef} className="mx-auto mb-16 max-w-5xl">
+        <div ref={headerRef} className="mx-auto mb-12 max-w-5xl">
           <motion.div
             variants={aboutShellReveal}
             initial="hidden"
             animate={headerInView ? "visible" : "hidden"}
-            className="rounded-[28px] shadow-glass-lg shadow-purple-500/20"
           >
             <GlassCard
               variant="default"
               radius="lg"
               padding="lg"
-              className="border-white/15 !shadow-none text-center"
+              className="border-[#D1D5DB] bg-[#F8FAFC] text-center"
             >
               <GlassCardContent>
                 <motion.div
@@ -264,26 +254,27 @@ export function AboutPage() {
                   <motion.div variants={aboutLineFade}>
                     <Badge
                       variant="default"
+                      size="lg"
                       className="mb-4"
-                      icon={<BookOpen className="w-3 h-3" />}
+                      icon={<BookOpen className="w-4 h-4" />}
                     >
                       Project Deep Dive
                     </Badge>
                   </motion.div>
                   <motion.h1
                     variants={aboutLineFade}
-                    className="heading-1 mb-6 text-white"
+                    className="heading-1 mb-5 text-[#111827]"
                   >
                     About{" "}
-                    <span className="gradient-text">{APP_CONFIG.name}</span>
+                    <span className="text-[#2563EB]">{APP_CONFIG.name}</span>
                   </motion.h1>
                   <motion.p
                     variants={aboutLineFade}
-                    className="body-large mx-auto max-w-3xl"
+                    className="body-large mx-auto max-w-3xl text-[#374151]"
                   >
                     An open-source showcase of Retrieval Augmented Generation
-                    built with a real-world multi-agent pipeline, multi-model
-                    support, and a production-ready deployment setup.
+                    built with a real-world multi-agent pipeline, dual-provider
+                    switching, and automatic visual generation.
                   </motion.p>
                 </motion.div>
               </GlassCardContent>
@@ -292,7 +283,7 @@ export function AboutPage() {
         </div>
 
         {/* Architecture Highlights */}
-        <div className="mb-10 grid grid-cols-1 gap-4 px-1 sm:mb-12 sm:gap-6 sm:px-0 md:grid-cols-2 xl:mb-16 lg:grid-cols-3">
+        <div className="mb-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {architectureHighlights.map((item, index) => (
             <ArchitectureCard key={item.title} item={item} index={index} />
           ))}
@@ -304,13 +295,12 @@ export function AboutPage() {
             variants={aboutShellReveal}
             initial="hidden"
             animate={sourceInView ? "visible" : "hidden"}
-            className="rounded-[28px] shadow-glass-lg shadow-purple-500/25"
           >
             <GlassCard
               variant="default"
               radius="lg"
               padding="lg"
-              className="border-white/15 !shadow-none text-center"
+              className="border-[#D1D5DB] bg-white text-center"
             >
               <GlassCardContent>
                 <motion.div
@@ -319,17 +309,17 @@ export function AboutPage() {
                   animate={sourceInView ? "visible" : "hidden"}
                 >
                   <motion.div variants={aboutLineFade}>
-                    <GitBranch className="mx-auto mb-4 h-8 w-8 text-purple-400" />
+                    <GitBranch className="mx-auto mb-4 h-10 w-10 text-[#2563EB]" />
                   </motion.div>
                   <motion.h2
                     variants={aboutLineFade}
-                    className="mb-2 text-xl font-semibold text-white"
+                    className="heading-2 mb-3 text-[#111827]"
                   >
                     Open Source
                   </motion.h2>
                   <motion.p
                     variants={aboutLineFade}
-                    className="mx-auto mb-4 max-w-md text-sm text-white/90"
+                    className="mx-auto mb-6 max-w-xl text-xl text-[#374151]"
                   >
                     Explore the full source code, file an issue, or contribute
                     on GitHub.
@@ -339,9 +329,9 @@ export function AboutPage() {
                     href={SOCIAL_LINKS.github}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-purple-500/30 transition-all hover:scale-105 hover:shadow-purple-500/50"
+                    className="inline-flex items-center gap-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-7 py-3.5 text-lg font-semibold text-white shadow-sm transition-colors"
                   >
-                    <GitBranch className="w-4 h-4" />
+                    <GitBranch className="w-5 h-5" />
                     View on GitHub
                   </motion.a>
                 </motion.div>

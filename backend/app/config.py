@@ -311,7 +311,7 @@ class Settings(BaseSettings):
     faiss_session_max_age_days: int = Field(default=3, ge=0, le=365)
 
     # Per-IP sliding window (60s). 0 = disabled. Mitigates upload / ask spam and LRU flooding.
-    rate_limit_upload_per_minute: int = Field(default=8, ge=0, le=500)
+    rate_limit_upload_per_minute: int = Field(default=30, ge=0, le=500)
     rate_limit_ask_per_minute: int = Field(default=90, ge=0, le=5000)
 
     # CORS — comma-separated (avoids pydantic-settings JSON parsing for List fields)
@@ -331,6 +331,26 @@ class Settings(BaseSettings):
 
     # File upload settings
     max_file_size: int = 50 * 1024 * 1024  # 50MB
+    max_files_per_upload: int = Field(
+        default=10,
+        ge=1,
+        le=50,
+        validation_alias="MAX_FILES_PER_UPLOAD",
+    )
+
+    # Supabase PostgreSQL + Auth (Custom Slash Commands cloud persistence)
+    supabase_url: str | None = Field(
+        default=None,
+        validation_alias="SUPABASE_URL",
+    )
+    supabase_anon_key: str | None = Field(
+        default=None,
+        validation_alias="SUPABASE_ANON_KEY",
+    )
+    supabase_service_role_key: str | None = Field(
+        default=None,
+        validation_alias="SUPABASE_SERVICE_ROLE_KEY",
+    )
 
     class Config:
         env_file = ".env"

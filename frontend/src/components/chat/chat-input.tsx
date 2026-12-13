@@ -17,11 +17,18 @@
  */
 
 import * as React from "react";
-import { motion } from "framer-motion";
-import { Send, Sparkles, GitCompare } from "lucide-react";
+import { Send, Sparkles, GitCompare, Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { SlashCommandAutocomplete } from "@/components/commands";
+import {
+  buildAutocompleteOptions,
+  detectAutocompleteQuery,
+  filterCommandsLocally,
+  type AutocompleteOption,
+} from "@/lib/command-parser";
+import type { SlashCommandItem } from "@/types";
 
 export interface ChatInputProps {
   /** Callback when message is sent */
@@ -34,6 +41,16 @@ export interface ChatInputProps {
   isLoading?: boolean;
   /** Placeholder text */
   placeholder?: string;
+  /** Loaded slash commands (Cloud + Built-ins or Guest + Built-ins) */
+  commands?: SlashCommandItem[];
+  /** Recently executed commands for priority grouping */
+  recentCommands?: SlashCommandItem[];
+  /** Optional externally injected draft command string (from CommandManager "Use") */
+  injectedDraft?: { text: string; seq: number } | null;
+  /** Open Create Command modal */
+  onOpenCreateCommand?: (suggestedName?: string) => void;
+  /** Open Manage Commands modal */
+  onOpenManageCommands?: () => void;
 }
 
 export function ChatInput({
@@ -41,11 +58,88 @@ export function ChatInput({
   onCompare,
   disabled = false,
   isLoading = false,
-  placeholder = "Ask a question about the PDF...",
+  placeholder = "Ask a question about your documents, or type / for slash commands...",
+  commands = [],
+  recentCommands = [],
+  injectedDraft = null,
+  onOpenCreateCommand,
+  onOpenManageCommands,
 }: ChatInputProps) {
   const [message, setMessage] = React.useState("");
+  const [caretPos, setCaretPos] = React.useState(0);
+  const [autocompleteDismissed, setAutocompleteDismissed] = React.useState(false);
+  const [highlightedIndex, setHighlightedIndex] = React.useState(0);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
+  React.useEffect(() => {
+    if (!injectedDraft) return;
+    setMessage(injectedDraft.text);
+    setCaretPos(injectedDraft.text.length);
+    setAutocompleteDismissed(true);
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(injectedDraft.text.length, injectedDraft.text.length);
+      }
+    });
+  }, [injectedDraft]);
+
+  const autocompleteQuery = React.useMemo(() => {
+    if (autocompleteDismissed || disabled || isLoading) return null;
+    return detectAutocompleteQuery(message, caretPos);
+  }, [autocompleteDismissed, disabled, isLoading, message, caretPos]);
+
+  const filteredCommands = React.useMemo(() => {
+    if (autocompleteQuery === null) return [];
+    return filterCommandsLocally(commands, autocompleteQuery);
+  }, [commands, autocompleteQuery]);
+
+  const autocompleteOptions = React.useMemo(() => {
+    if (autocompleteQuery === null) return [];
+    return buildAutocompleteOptions(
+      autocompleteQuery,
+      filteredCommands,
+      recentCommands,
+    );
+  }, [autocompleteQuery, filteredCommands, recentCommands]);
+
+  const isAutocompleteOpen = autocompleteQuery !== null;
+
+  React.useEffect(() => {
+    setHighlightedIndex(0);
+  }, [autocompleteQuery]);
+
+  const selectAutocompleteOption = React.useCallback(
+    (option: AutocompleteOption) => {
+      if (option.kind === "new") {
+        setMessage("");
+        setCaretPos(0);
+        setAutocompleteDismissed(true);
+        onOpenCreateCommand?.("");
+        return;
+      }
+      if (option.kind === "manage") {
+        setMessage("");
+        setCaretPos(0);
+        setAutocompleteDismissed(true);
+        onOpenManageCommands?.();
+        return;
+      }
+      const nextText = `${option.label} `;
+      setMessage(nextText);
+      setCaretPos(nextText.length);
+      setAutocompleteDismissed(false);
+      requestAnimationFrame(() => {
+        const el = textareaRef.current;
+        if (el) {
+          el.focus();
+          el.setSelectionRange(nextText.length, nextText.length);
+        }
+      });
+    },
+    [onOpenCreateCommand, onOpenManageCommands],
+  );
 
   // Handle send action
   const handleSend = () => {
@@ -54,6 +148,8 @@ export function ChatInput({
 
     onSend(trimmedMessage);
     setMessage("");
+    setCaretPos(0);
+    setAutocompleteDismissed(false);
 
     // Reset textarea height
     if (textareaRef.current) {
@@ -67,13 +163,47 @@ export function ChatInput({
 
     onCompare(trimmedMessage);
     setMessage("");
+    setCaretPos(0);
+    setAutocompleteDismissed(false);
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
     }
   };
 
-  // Handle keyboard shortcuts
+  // Handle keyboard shortcuts + slash autocomplete navigation
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (isAutocompleteOpen) {
+      if (e.key === "ArrowDown" && autocompleteOptions.length > 0) {
+        e.preventDefault();
+        setHighlightedIndex((i) => (i + 1) % autocompleteOptions.length);
+        return;
+      }
+      if (e.key === "ArrowUp" && autocompleteOptions.length > 0) {
+        e.preventDefault();
+        setHighlightedIndex(
+          (i) => (i - 1 + autocompleteOptions.length) % autocompleteOptions.length,
+        );
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setAutocompleteDismissed(true);
+        return;
+      }
+      if (e.key === "Tab" && autocompleteOptions.length > 0) {
+        e.preventDefault();
+        const chosen = autocompleteOptions[highlightedIndex] ?? autocompleteOptions[0];
+        if (chosen) selectAutocompleteOption(chosen);
+        return;
+      }
+      if (e.key === "Enter" && !e.shiftKey && autocompleteOptions.length > 0) {
+        e.preventDefault();
+        const chosen = autocompleteOptions[highlightedIndex] ?? autocompleteOptions[0];
+        if (chosen) selectAutocompleteOption(chosen);
+        return;
+      }
+    }
+
     // Send on Enter (without Shift)
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -86,104 +216,132 @@ export function ChatInput({
 
   return (
     <div className="relative w-full min-w-0">
-      {/* Input container with glassmorphism */}
+      <SlashCommandAutocomplete
+        open={isAutocompleteOpen}
+        query={autocompleteQuery ?? ""}
+        filteredCommands={filteredCommands}
+        recentCommands={recentCommands}
+        highlightedIndex={highlightedIndex}
+        onHighlightIndexChange={setHighlightedIndex}
+        onSelectOption={selectAutocompleteOption}
+        onCreateFromQuery={(suggested) => {
+          setMessage("");
+          setCaretPos(0);
+          setAutocompleteDismissed(true);
+          onOpenCreateCommand?.(suggested);
+        }}
+      />
+
+      {/* Input container */}
       <div
         className={cn(
-          "relative flex w-full min-w-0 items-end gap-3 p-3 rounded-2xl",
-          "bg-white/5 backdrop-blur-sm border border-white/10",
-          "transition-all duration-300",
-          "focus-within:border-purple-500/50 focus-within:bg-white/10",
+          "relative flex w-full min-w-0 items-end gap-3 p-3.5 rounded-2xl",
+          "bg-white border-2 border-[#D1D5DB] shadow-xs",
+          "transition-colors duration-200",
+          "focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/20",
         )}
       >
         {/* Textarea */}
         <Textarea
           ref={textareaRef}
           value={message}
-          onChange={(e) => setMessage(e.target.value)}
+          onChange={(e) => {
+            setMessage(e.target.value);
+            setCaretPos(e.target.selectionStart ?? e.target.value.length);
+            setAutocompleteDismissed(false);
+          }}
+          onClick={(e) => {
+            setCaretPos(e.currentTarget.selectionStart ?? e.currentTarget.value.length);
+          }}
+          onKeyUp={(e) => {
+            setCaretPos(e.currentTarget.selectionStart ?? e.currentTarget.value.length);
+          }}
           onKeyDown={handleKeyDown}
-          placeholder={disabled ? "Upload a PDF first..." : placeholder}
+          placeholder={disabled ? "Upload a document or type / for commands..." : placeholder}
           disabled={disabled || isLoading}
           autoResize
           wrapperClassName="min-w-0 flex-1 self-stretch"
           className={cn(
-            "w-full min-h-[44px] max-h-[200px] resize-none",
+            "w-full min-h-[64px] max-h-[220px] resize-none py-3 px-2",
             "bg-transparent border-transparent outline-none ring-0 shadow-none",
             "focus:border-transparent focus:outline-none focus:ring-0 focus:shadow-none",
             "focus-visible:border-transparent focus-visible:outline-none focus-visible:ring-0",
-            "text-white placeholder:text-slate-300",
+            "text-xl text-[#111827] placeholder:text-[#6B7280]",
           )}
-          rows={1}
+          rows={2}
         />
 
         {/* Compare both button (Teacher Demo) */}
         {onCompare && (
-          <motion.div
-            className="shrink-0 self-end"
-            whileHover={canSend ? { scale: 1.03 } : {}}
-            whileTap={canSend ? { scale: 0.97 } : {}}
-          >
+          <div className="shrink-0 self-end">
             <Button
               type="button"
               onClick={handleCompare}
               disabled={!canSend}
               variant="outline"
-              size="sm"
+              size="default"
               className={cn(
-                "h-11 rounded-xl border-sky-400/35 bg-sky-500/15 px-3 text-xs text-sky-200 hover:bg-sky-500/25",
+                "h-14 rounded-xl border-[#D1D5DB] bg-[#F8FAFC] px-5 text-lg font-semibold text-[#111827] hover:bg-blue-50 hover:border-[#2563EB] hover:text-[#2563EB]",
                 !canSend && "opacity-50",
               )}
               title="Run Existing RAG and Intelligent RAG side-by-side on this question"
-              icon={<GitCompare className="h-4 w-4" />}
+              icon={<GitCompare className="h-5 w-5" />}
             >
               <span className="hidden sm:inline">Compare</span>
             </Button>
-          </motion.div>
+          </div>
         )}
 
         {/* Send button */}
-        <motion.div
-          className="shrink-0 self-end"
-          whileHover={canSend ? { scale: 1.05 } : {}}
-          whileTap={canSend ? { scale: 0.95 } : {}}
-        >
+        <div className="shrink-0 self-end">
           <Button
             onClick={handleSend}
             disabled={!canSend}
-            size="icon"
+            size="lg"
             className={cn(
-              "shrink-0 w-11 h-11 rounded-xl transition-all",
+              "shrink-0 h-14 px-6 rounded-xl text-lg font-semibold transition-colors",
               canSend
-                ? "bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg shadow-purple-500/30"
-                : "bg-white/10 text-slate-300",
+                ? "bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-sm"
+                : "bg-gray-200 text-gray-500 border border-[#D1D5DB]",
             )}
           >
             {isLoading ? (
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-              >
-                <Sparkles className="w-5 h-5" />
-              </motion.div>
+              <Sparkles className="w-5 h-5 animate-spin mr-2" />
             ) : (
-              <Send className="w-5 h-5" />
+              <Send className="w-5 h-5 mr-2" />
             )}
+            <span>{isLoading ? "Sending" : "Send"}</span>
           </Button>
-        </motion.div>
+        </div>
       </div>
 
-      {/* Keyboard hint */}
-      <div className="mt-2 flex items-center justify-between px-1">
-        <p className="text-xs text-slate-300">
-          Press{" "}
-          <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white/90">
+      {/* Keyboard hint + Slash command hint */}
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
+        <p className="text-base text-[#4B5563]">
+          Type{" "}
+          <kbd className="px-2 py-0.5 rounded border border-[#D1D5DB] bg-[#EFF6FF] text-sm font-mono font-bold text-[#2563EB]">
+            /
+          </kbd>{" "}
+          for commands ·{" "}
+          <kbd className="px-2 py-0.5 rounded border border-[#D1D5DB] bg-gray-100 text-sm font-semibold text-[#111827]">
             Enter
           </kbd>{" "}
-          to send,{" "}
-          <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white/90">
+          to send ·{" "}
+          <kbd className="px-2 py-0.5 rounded border border-[#D1D5DB] bg-gray-100 text-sm font-semibold text-[#111827]">
             Shift + Enter
           </kbd>{" "}
-          for new line
+          new line
         </p>
+        {onOpenManageCommands && (
+          <button
+            type="button"
+            onClick={onOpenManageCommands}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
+          >
+            <Terminal className="w-4 h-4" />
+            Manage Commands ({commands.length})
+          </button>
+        )}
       </div>
     </div>
   );

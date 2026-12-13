@@ -51,13 +51,12 @@ const stepCardVariants = {
 
 const techStripVariants = {
   hidden: {
-    opacity: 0,
+    opacity: 1,
   },
   visible: {
     opacity: 1,
     transition: {
-      duration: 1.85,
-      ease: [0.42, 0, 0.58, 1],
+      duration: 0.35,
     },
   },
 };
@@ -70,23 +69,23 @@ export function HowItWorksSection() {
       </div>
 
       <div className="relative z-10 w-full">
-        <div className="mb-8 text-center md:mb-10 xl:mb-12">
+        <div className="mb-10 text-center md:mb-12">
           <ScrollReveal direction="up">
-            <h2 className="heading-2 mb-4 text-white">
-              How It <span className="gradient-text">Works</span>
+            <h2 className="heading-2 mb-4 text-[#111827]">
+              How It <span className="text-[#2563EB]">Works</span>
             </h2>
           </ScrollReveal>
           <ScrollReveal direction="up" delay={0.08}>
-            <p className="body-large mx-auto max-w-3xl">
+            <p className="body-large mx-auto max-w-3xl text-[#374151]">
               Three simple steps to start chatting with your documents
             </p>
           </ScrollReveal>
         </div>
 
         <div className="relative">
-          <div className="absolute left-0 right-0 top-1/2 hidden h-px -translate-y-1/2 bg-white/15 lg:block" />
+          <div className="absolute left-0 right-0 top-1/2 hidden h-0.5 -translate-y-1/2 bg-[#D1D5DB] lg:block" />
 
-          <div className="grid grid-cols-1 gap-5 px-1 sm:gap-8 sm:px-0 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             {HOW_IT_WORKS_STEPS.map((step, index) => {
               const Icon = stepIcons[index];
               const isLast = index === HOW_IT_WORKS_STEPS.length - 1;
@@ -99,7 +98,7 @@ export function HowItWorksSection() {
                   variants={stepCardVariants}
                   initial="hidden"
                   whileInView="visible"
-                  viewport={{ once: false, amount: 0.28, margin: "0px 0px -8% 0px" }}
+                  viewport={{ once: true, amount: 0.1 }}
                   className="min-w-0"
                 >
                   <div className="relative">
@@ -107,31 +106,29 @@ export function HowItWorksSection() {
                       <GlassCardContent className="text-center">
                         <motion.div
                           className="mx-auto mb-6 flex h-16 w-16 items-center justify-center"
-                          whileHover={{ scale: 1.06, rotate: 4 }}
+                          whileHover={{ scale: 1.06 }}
                           transition={{ type: "spring", stiffness: 320 }}
                         >
                           <div
-                            className={`h-full w-full rounded-full bg-gradient-to-br ${gradient} p-[1.5px] shadow-lg shadow-black/25`}
+                            className={`h-full w-full rounded-full bg-gradient-to-br ${gradient} flex items-center justify-center shadow-sm`}
                           >
-                            <div className="flex h-full w-full items-center justify-center rounded-full border border-white/10 bg-slate-950/80 backdrop-blur-sm">
-                              <Icon className="h-8 w-8 text-white" />
-                            </div>
+                            <Icon className="h-8 w-8 text-white" />
                           </div>
                         </motion.div>
 
-                        <div className="mb-2 text-sm font-medium text-purple-400">
+                        <div className="mb-2 text-base font-bold uppercase tracking-wide text-[#2563EB]">
                           Step {step.step}
                         </div>
-                        <h3 className="mb-3 text-xl font-semibold text-white">
+                        <h3 className="heading-3 mb-3 text-[#111827]">
                           {step.title}
                         </h3>
-                        <p className="text-white/90">{step.description}</p>
+                        <p className="text-xl text-[#374151] leading-relaxed">{step.description}</p>
                       </GlassCardContent>
                     </GlassCard>
 
                     {!isLast && (
                       <div className="flex justify-center py-4 lg:hidden">
-                        <ArrowRight className="h-6 w-6 rotate-90 text-purple-500/50" />
+                        <ArrowRight className="h-7 w-7 rotate-90 text-[#2563EB]" />
                       </div>
                     )}
                   </div>
@@ -145,28 +142,28 @@ export function HowItWorksSection() {
           variants={techStripVariants}
           initial="hidden"
           whileInView="visible"
-          viewport={{ once: false, amount: 0.35, margin: "0px 0px -10% 0px" }}
-          className="mt-8 md:mt-10 xl:mt-12"
+          viewport={{ once: true, amount: 0.1 }}
+          className="mt-10 md:mt-12"
         >
-          <GlassCard variant="default" padding="lg">
+          <GlassCard variant="default" padding="lg" className="bg-[#F8FAFC]">
             <div className="grid grid-cols-1 gap-6 text-center md:grid-cols-3">
               <div>
-                <div className="mb-1 text-2xl font-bold text-white">LangChain</div>
-                <div className="text-sm text-white/90">
-                  Document processing & RAG pipeline
+                <div className="mb-1 text-2xl font-bold text-[#111827]">LangChain</div>
+                <div className="text-lg text-[#374151]">
+                  Document processing &amp; RAG pipeline
                 </div>
               </div>
               <div>
-                <div className="mb-1 text-2xl font-bold text-white">FAISS</div>
-                <div className="text-sm text-white/90">
+                <div className="mb-1 text-2xl font-bold text-[#111827]">FAISS</div>
+                <div className="text-lg text-[#374151]">
                   Vector similarity search
                 </div>
               </div>
               <div>
-                <div className="mb-1 text-2xl font-bold text-white">
+                <div className="mb-1 text-2xl font-bold text-[#111827]">
                   Multi-Model AI
                 </div>
-                <div className="text-sm text-white/90">Answer generation</div>
+                <div className="text-lg text-[#374151]">Grounded answer generation</div>
               </div>
             </div>
           </GlassCard>

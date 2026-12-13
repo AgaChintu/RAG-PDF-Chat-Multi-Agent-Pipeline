@@ -88,17 +88,15 @@ const featureContentVariants = {
 const featureRowVariants = {
   hidden: {
     opacity: 1,
-    x: -14,
+    x: 0,
     y: 6,
-    clipPath: "inset(0 100% 0 0)",
   },
   visible: {
     opacity: 1,
     x: 0,
     y: 0,
-    clipPath: "inset(0 0% 0 0)",
     transition: {
-      duration: 0.56,
+      duration: 0.35,
       ease: [0.22, 1, 0.36, 1],
     },
   },
@@ -119,9 +117,8 @@ function FeatureCard({
 }) {
   const cardRef = React.useRef<HTMLDivElement | null>(null);
   const isInView = useInView(cardRef, {
-    once: false,
-    amount: 0.28,
-    margin: "0px 0px -8% 0px",
+    once: true,
+    amount: 0.1,
   });
 
   return (
@@ -142,28 +139,26 @@ function FeatureCard({
           >
             <motion.div
               variants={featureRowVariants}
-              className="mb-6 w-fit"
-              whileHover={{ scale: 1.05, rotate: 3 }}
+              className="mb-5 w-fit"
+              whileHover={{ scale: 1.05 }}
               transition={{ type: "spring", stiffness: 320 }}
             >
               <div
-                className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${iconGradient} p-[1px] shadow-lg shadow-black/25`}
+                className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${iconGradient} flex items-center justify-center shadow-sm`}
               >
-                <div className="flex h-full w-full items-center justify-center rounded-[13px] border border-white/10 bg-slate-950/80 backdrop-blur-sm">
-                  <Icon className="h-7 w-7 text-white" />
-                </div>
+                <Icon className="h-7 w-7 text-white" />
               </div>
             </motion.div>
 
             <motion.h3
               variants={featureRowVariants}
-              className="mb-3 text-xl font-semibold text-white"
+              className="heading-3 mb-3 text-[#111827]"
             >
               {feature.title}
             </motion.h3>
             <motion.p
               variants={featureRowVariants}
-              className="leading-relaxed text-white/90"
+              className="text-xl leading-relaxed text-[#374151]"
             >
               {feature.description}
             </motion.p>
@@ -177,20 +172,20 @@ function FeatureCard({
 export function FeaturesSection() {
   return (
     <SectionWrapper id="features">
-      <div className="mb-8 text-center md:mb-10 xl:mb-12">
+      <div className="mb-10 text-center md:mb-12">
         <ScrollReveal direction="up">
-          <h2 className="heading-2 mb-4 text-white">
-            Powerful <span className="gradient-text">Features</span>
+          <h2 className="heading-2 mb-4 text-[#111827]">
+            Powerful <span className="text-[#2563EB]">Features</span>
           </h2>
         </ScrollReveal>
         <ScrollReveal direction="up" delay={0.08}>
-          <p className="body-large mx-auto max-w-3xl">
+          <p className="body-large mx-auto max-w-3xl text-[#374151]">
             Everything you need to chat with your documents intelligently
           </p>
         </ScrollReveal>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 px-1 sm:grid-cols-2 sm:gap-6 sm:px-0 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {FEATURES.map((feature, index) => {
           const Icon = featureIcons[index % featureIcons.length];
           const iconGradient =

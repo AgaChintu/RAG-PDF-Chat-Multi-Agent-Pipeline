@@ -151,31 +151,31 @@ export function VisualRepresentation({
   return (
     <div
       className={cn(
-        "mt-2.5 rounded-2xl border border-cyan-400/25 bg-slate-950/65 text-slate-100 overflow-hidden",
-        compact ? "p-2.5" : "p-3.5",
+        "mt-3.5 rounded-2xl border border-[#D1D5DB] bg-white text-[#111827] overflow-hidden shadow-xs",
+        compact ? "p-3.5" : "p-5",
       )}
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D1D5DB] pb-3">
         <div className="flex items-center gap-2">
           {visual.chart_spec ? (
-            <BarChart3 className="h-3.5 w-3.5 text-cyan-300" aria-hidden />
+            <BarChart3 className="h-5 w-5 text-[#2563EB]" aria-hidden />
           ) : (
-            <Sparkles className="h-3.5 w-3.5 text-cyan-300" aria-hidden />
+            <Sparkles className="h-5 w-5 text-[#2563EB]" aria-hidden />
           )}
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-cyan-200">
+          <span className="text-base font-bold uppercase tracking-wider text-[#111827]">
             AI Visual Representation
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {visual.visual_type !== "none" && (
-            <span className="rounded-full border border-cyan-400/30 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-medium text-cyan-200">
+            <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-sm font-semibold text-[#1D4ED8]">
               {visualTypeLabel}
             </span>
           )}
           {visual.classification && visual.classification !== "not_suitable" && (
-            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-slate-300">
+            <span className="rounded-full border border-[#D1D5DB] bg-gray-100 px-3 py-0.5 text-sm font-medium text-[#374151]">
               {visual.classification.replace("_", " ")}
             </span>
           )}
@@ -184,22 +184,22 @@ export function VisualRepresentation({
 
       {/* Loading / Pending */}
       {isLoadingState && (
-        <div className="flex items-center gap-2.5 py-4 text-xs text-slate-300">
-          <Loader2 className="h-4 w-4 animate-spin text-cyan-300 shrink-0" />
+        <div className="flex items-center gap-3 py-5 text-base text-[#374151]">
+          <Loader2 className="h-5 w-5 animate-spin text-[#2563EB] shrink-0" />
           <span>
             Generating visual representation from the verified final answer via{" "}
-            <span className="font-medium text-white">Cloudflare FLUX.1 Schnell</span>...
+            <span className="font-semibold text-[#111827]">Cloudflare FLUX.1 Schnell</span>...
           </span>
         </div>
       )}
 
       {/* Accurate Chart (rendered before/above or standalone for data/mixed answers) */}
       {!isLoadingState && chartImageUrl && (
-        <div className="mt-2.5 overflow-hidden rounded-xl border border-white/10 bg-slate-900/70">
+        <div className="mt-3.5 overflow-hidden rounded-xl border border-[#D1D5DB] bg-[#F8FAFC] p-2">
           <img
             src={chartImageUrl}
             alt={visual.overlay?.title || "Verified Data Chart"}
-            className="w-full h-auto max-h-80 object-contain block mx-auto"
+            className="w-full h-auto max-h-96 object-contain block mx-auto"
             loading="lazy"
           />
         </div>
@@ -207,7 +207,7 @@ export function VisualRepresentation({
 
       {/* Generated Cloudflare FLUX Visual */}
       {!isLoadingState && primaryArtUrl && (
-        <div className="mt-2.5 overflow-hidden rounded-xl border border-white/10 bg-slate-900/70">
+        <div className="mt-3.5 overflow-hidden rounded-xl border border-[#D1D5DB] bg-[#F8FAFC] p-2">
           <img
             src={primaryArtUrl}
             alt={visual.overlay?.title || "AI Visual Representation"}
@@ -219,18 +219,18 @@ export function VisualRepresentation({
 
       {/* Factual Verified Overlay Caption (never fabricated) */}
       {!isLoadingState && visual.overlay && visual.visual_status === "completed" && (
-        <div className="mt-2.5 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-[11px] space-y-1">
-          <div className="flex items-center gap-1.5 font-semibold text-white">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+        <div className="mt-3.5 rounded-xl border border-[#D1D5DB] bg-[#F8FAFC] p-3.5 text-base space-y-1.5">
+          <div className="flex items-center gap-2 font-bold text-[#111827]">
+            <ShieldCheck className="h-5 w-5 text-emerald-600 shrink-0" />
             <span className="truncate">{visual.overlay.title}</span>
           </div>
-          <p className="text-slate-300 leading-snug">{visual.overlay.key_takeaway}</p>
+          <p className="text-[#374151] leading-relaxed">{visual.overlay.key_takeaway}</p>
           {visual.overlay.verified_metrics.length > 0 && (
-            <div className="flex flex-wrap gap-1 pt-0.5">
+            <div className="flex flex-wrap gap-1.5 pt-1">
               {visual.overlay.verified_metrics.map((m, i) => (
                 <span
                   key={i}
-                  className="rounded-md border border-emerald-400/25 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-200"
+                  className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-sm font-medium text-emerald-800"
                 >
                   {m}
                 </span>
@@ -238,7 +238,7 @@ export function VisualRepresentation({
             </div>
           )}
           {visual.overlay.citations.length > 0 && (
-            <p className="text-[10px] text-slate-400">
+            <p className="text-sm text-[#4B5563]">
               Verified sources: {visual.overlay.citations.join(", ")}
             </p>
           )}
@@ -248,17 +248,17 @@ export function VisualRepresentation({
       {/* Failure / Unavailable Notice with Retry */}
       {!isLoadingState &&
         (visual.visual_status === "failed" || visual.visual_status === "unavailable") && (
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-950/30 p-2.5 text-xs text-amber-200">
-            <div className="flex items-start gap-2 min-w-0 flex-1">
-              <AlertTriangle className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-base text-amber-900">
+            <div className="flex items-start gap-2.5 min-w-0 flex-1">
+              <AlertTriangle className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
               <div className="min-w-0">
-                <p className="font-medium">
+                <p className="font-semibold">
                   {visual.visual_status === "unavailable"
                     ? "Visual generation unavailable"
                     : "Visual generation could not complete"}
                 </p>
                 {visual.error && (
-                  <p className="mt-0.5 text-[11px] text-amber-200/80 break-words">
+                  <p className="mt-1 text-sm text-amber-800 break-words">
                     {visual.error}
                   </p>
                 )}
@@ -268,9 +268,9 @@ export function VisualRepresentation({
               <button
                 type="button"
                 onClick={onRetry}
-                className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-amber-500/25 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400 bg-white px-3.5 py-1.5 text-sm font-semibold text-amber-900 hover:bg-amber-100 transition-colors"
               >
-                <RefreshCw className="h-3 w-3" />
+                <RefreshCw className="h-4 w-4" />
                 Retry Visual
               </button>
             )}
@@ -279,38 +279,38 @@ export function VisualRepresentation({
 
       {/* Metadata & Action Bar */}
       {!isLoadingState && visual.visual_status === "completed" && (
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 text-[11px] text-slate-300">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#D1D5DB] text-sm text-[#374151]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span>
-              <span className="text-slate-400">Provider:</span> {providerDisplay}
+              <span className="font-semibold text-[#111827]">Provider:</span> {providerDisplay}
             </span>
             <span>
-              <span className="text-slate-400">Model:</span> {modelDisplay}
+              <span className="font-semibold text-[#111827]">Model:</span> {modelDisplay}
             </span>
             {visual.width && visual.height && (
-              <span className="text-slate-400">
+              <span className="text-[#4B5563]">
                 {visual.width}x{visual.height}
               </span>
             )}
           </div>
 
           {activeDownloadUrl && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setPreviewUrl(activeDownloadUrl)}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] text-white/90 hover:bg-white/15 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#111827] hover:bg-gray-100 transition-colors"
               >
-                <Maximize2 className="h-3 w-3" />
+                <Maximize2 className="h-4 w-4" />
                 View Image
               </button>
               <button
                 type="button"
                 disabled={downloading}
                 onClick={() => void handleDownload()}
-                className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-medium text-cyan-100 hover:bg-cyan-500/25 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-[#1D4ED8] transition-colors disabled:opacity-50"
               >
-                <Download className="h-3 w-3" />
+                <Download className="h-4 w-4" />
                 {downloading ? "Saving..." : "Download PNG"}
               </button>
             </div>
@@ -321,33 +321,33 @@ export function VisualRepresentation({
       {/* Full-size Preview Modal */}
       {previewUrl && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-label="Visual Representation Preview"
           onClick={() => setPreviewUrl(null)}
         >
           <div
-            className="relative max-w-5xl max-h-[90vh] w-full rounded-2xl border border-white/15 bg-slate-900 p-3 shadow-2xl"
+            className="relative max-w-5xl max-h-[90vh] w-full rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-2 flex items-center justify-between px-1">
-              <span className="text-xs font-semibold text-white">
+            <div className="mb-3 flex items-center justify-between px-1">
+              <span className="text-lg font-bold text-[#111827]">
                 {visual.overlay?.title || "AI Visual Representation"}
               </span>
               <button
                 type="button"
                 onClick={() => setPreviewUrl(null)}
-                className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
+                className="rounded-lg p-1.5 text-[#374151] hover:bg-gray-100 hover:text-[#111827]"
                 aria-label="Close preview"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
             <img
               src={previewUrl}
               alt={visual.overlay?.title || "Preview"}
-              className="max-h-[78vh] w-full object-contain rounded-xl bg-slate-950"
+              className="max-h-[78vh] w-full object-contain rounded-xl bg-[#F8FAFC] border border-[#D1D5DB]"
             />
           </div>
         </div>

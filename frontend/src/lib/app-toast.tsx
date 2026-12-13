@@ -84,59 +84,67 @@ export const appToast = {
   sessionDeleted: (pdfName: string) =>
     toast.success("Session removed", {
       description: `Deleted saved chat for "${pdfName}".`,
-      icon: wrapIcon(<Trash2 className="text-slate-400" />),
+      icon: wrapIcon(<Trash2 className="text-gray-600" />),
     }),
 
   allSessionsCleared: (count: number) =>
     toast.success("All sessions cleared", {
       description: `Removed ${count} saved session${count === 1 ? "" : "s"} from this browser.`,
-      icon: wrapIcon(<Trash2 className="text-slate-400" />),
+      icon: wrapIcon(<Trash2 className="text-gray-600" />),
     }),
 
-  chatExported: () =>
+  chatExported: (format?: "pdf" | "docx", fileName?: string) =>
     toast.success("Chat exported", {
-      description: "Your transcript was downloaded as a text file.",
-      icon: wrapIcon(<Download className="text-sky-400" />),
+      description: fileName
+        ? `Downloaded ${format ? format.toUpperCase() : "document"}: ${fileName}`
+        : "Your conversation export has been downloaded.",
+      icon: wrapIcon(<Download className="text-[#2563EB]" />),
+    }),
+
+  exportError: (detail: string) =>
+    toast.error("Export failed", {
+      description: detail,
+      icon: wrapIcon(<XCircle className="text-rose-400" />),
     }),
 
   chatCleared: () =>
     toast.message("Chat cleared", {
       description: "Messages were removed from this view (PDF stays loaded).",
-      icon: wrapIcon(<Trash2 className="text-slate-400" />),
+      icon: wrapIcon(<Trash2 className="text-gray-600" />),
     }),
 
   uploadReset: () =>
     toast.message("Upload reset", {
       description:
         "Messages were removed from this view (PDF stays loaded). Previous messages are still saved in Sessions.",
-      icon: wrapIcon(<RotateCcw className="text-amber-400" />),
+      icon: wrapIcon(<RotateCcw className="text-amber-600" />),
     }),
 
   sourcesEnabled: () =>
     toast.success("Sources on", {
       description:
         "When the model returns them, answers include short source citations from your PDF.",
-      icon: wrapIcon(<BookOpen className="text-purple-400" />),
+      icon: wrapIcon(<BookOpen className="text-[#2563EB]" />),
     }),
 
   sourcesDisabled: () =>
     toast.message("Sources off", {
       description: "Replies stay text-only (slightly smaller payloads).",
-      icon: wrapIcon(<BookOpen className="text-slate-400" />),
+      icon: wrapIcon(<BookOpen className="text-gray-600" />),
     }),
 
   streamingEnabled: () =>
     toast.success("Streaming on", {
       description:
         "Answers stream in over SSE so tokens appear progressively (live typing).",
-      icon: wrapIcon(<Radio className="text-emerald-400" />),
+      icon: wrapIcon(<Radio className="text-emerald-600" />),
     }),
 
   streamingDisabled: () =>
     toast.message("Streaming off", {
       description:
         "Each answer loads as one JSON response when the model finishes (no live tokens).",
-      icon: wrapIcon(<Radio className="text-slate-400" />),
+      icon: wrapIcon(<Radio className="text-gray-600" />),
     }),
 
   modelSelected: (model: AIModel) =>

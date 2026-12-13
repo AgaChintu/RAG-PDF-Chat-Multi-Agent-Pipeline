@@ -9,6 +9,7 @@ from typing import Any
 
 from langchain_core.documents import Document
 
+from ..services.document_processor import format_chunk_citation
 from ..services.vector_store import VectorStoreService
 from .base_agent import BaseAgent
 
@@ -53,15 +54,20 @@ class ExtractorAgent(BaseAgent):
         """
         question = input_data
         k = context.get("retrieval_k", self.k)  # pipeline may override k per request
-        
-        # Embed the question with the *same* embedding model as the index, then FAISS nearest neighbors.
-        chunks = self.vector_service.similarity_search(question, k=k)
-        
-        # Store metadata in context for later agents
-        # These fields are consumed by Assembler when citations are enabled.
+
+        if hasattr(self.vector_service, "list_documents") and hasattr(
+            self.vector_service, "similarity_search_diverse"
+        ):
+            doc_count = len(self.vector_service.list_documents())
+            if doc_count > 1:
+                k = max(k, min(doc_count * 2, 8))
+            chunks = self.vector_service.similarity_search_diverse(question, k=k)
+        else:
+            chunks = self.vector_service.similarity_search(question, k=k)
+
         context["retrieved_chunks"] = len(chunks)
         context["chunk_sources"] = [
-            chunk.metadata.get("page", "N/A") for chunk in chunks
+            format_chunk_citation(chunk.metadata) for chunk in chunks
         ]
-        
+
         return chunks

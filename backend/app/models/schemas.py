@@ -12,6 +12,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from ..commands.schemas import GuestCommandExecutionPayload
 from ..intelligent_rag.schemas import DocumentProfile, IntelligentPipelineTrace
 from ..visual_generation.schemas import VisualGenerationMode, VisualResult
 
@@ -21,31 +22,34 @@ from ..visual_generation.schemas import VisualGenerationMode, VisualResult
 
 class QuestionRequest(BaseModel):
     """
-    Request body for asking questions about a PDF.
-    
-    Attributes:
-        question: The user's question about the document
-        model: Optional model override (uses default if not specified)
-        include_sources: Whether to include source chunks in response
-        pipeline: Execution pipeline ("existing" baseline or "intelligent" RAG)
-        visual_mode: Optional override for downstream visual generation ("auto", "always", "off")
+    Request body for asking questions about uploaded documents or invoking a slash command.
     """
-    question: str = Field(..., min_length=1, max_length=2000)
+    question: str = Field(..., min_length=1, max_length=6000)
     model: str | None = None
     provider: Literal["openrouter", "groq"] | None = None
     include_sources: bool = False
     pipeline: Literal["existing", "intelligent"] = "existing"
     visual_mode: VisualGenerationMode | None = None
+    command_id: str | None = None
+    command_name: str | None = None
+    command_payload: GuestCommandExecutionPayload | None = None
+    command_variables: dict[str, str] | None = None
+    conversation_history: list[dict[str, str]] | None = None
 
 
 class CompareRequest(BaseModel):
     """Request body for running both pipelines side-by-side on the same input."""
 
-    question: str = Field(..., min_length=1, max_length=2000)
+    question: str = Field(..., min_length=1, max_length=6000)
     model: str | None = None
     provider: Literal["openrouter", "groq"] | None = None
     include_sources: bool = True
     visual_mode: VisualGenerationMode | None = None
+    command_id: str | None = None
+    command_name: str | None = None
+    command_payload: GuestCommandExecutionPayload | None = None
+    command_variables: dict[str, str] | None = None
+    conversation_history: list[dict[str, str]] | None = None
 
 
 # ============================================================================
@@ -55,14 +59,6 @@ class CompareRequest(BaseModel):
 class AnswerResponse(BaseModel):
     """
     Response containing the AI-generated answer.
-    
-    Attributes:
-        answer: The generated answer text
-        model_used: Which model generated the response
-        sources: Optional list of source chunks used
-        processing_time: Time taken to generate response
-        pipeline_used: Pipeline that produced the response
-        intelligent_trace: Structured trace when pipeline_used == "intelligent"
     """
     answer: str
     request_id: str | None = None
@@ -74,39 +70,86 @@ class AnswerResponse(BaseModel):
     sources: list[str] | None = None
     processing_time: float | None = None
     pipeline_used: Literal["existing", "intelligent"] | None = None
+    command_used: str | None = None
     intelligent_trace: IntelligentPipelineTrace | None = None
     visual: VisualResult | None = None
 
 
+class IndexedDocumentInfo(BaseModel):
+    """Metadata for a single indexed document within a session."""
+
+    document_id: str
+    file_name: str
+    document_type: str
+    file_size: int = 0
+    chunks_created: int = 0
+    total_pages: int | None = None
+    section_count: int | None = None
+    status: str = "indexed"
+    uploaded_at: str | None = None
+
+
+class DocumentUploadItemResult(BaseModel):
+    """Per-file processing result returned by multi-document upload."""
+
+    file_name: str
+    document_id: str | None = None
+    document_type: str | None = None
+    file_size: int = 0
+    chunks_created: int = 0
+    total_pages: int | None = None
+    section_count: int | None = None
+    status: str
+    error: str | None = None
+
+
 class UploadResponse(BaseModel):
     """
-    Response after PDF upload and processing.
-    
-    Attributes:
-        message: Success message
-        chunks_created: Number of text chunks created
-        file_name: Name of uploaded file
-        document_profile: Optional cached profile for Intelligent RAG
+    Response after document upload and processing (single or multi-file).
     """
+
     message: str
     chunks_created: int
     file_name: str | None = None
     document_profile: DocumentProfile | None = None
+    total_files_submitted: int = 1
+    successful_files: int = 0
+    failed_files: int = 0
+    total_session_chunks: int = 0
+    documents: list[DocumentUploadItemResult] = Field(default_factory=list)
+    session_documents: list[IndexedDocumentInfo] = Field(default_factory=list)
+
+
+class SessionDocumentsResponse(BaseModel):
+    """List of documents currently indexed in the active browser session."""
+
+    documents: list[IndexedDocumentInfo] = Field(default_factory=list)
+    total_documents: int = 0
+    total_chunks: int = 0
+
+
+class DeleteDocumentResponse(BaseModel):
+    """Result after removing a document from the active session knowledge base."""
+
+    message: str
+    document_id: str
+    file_name: str | None = None
+    removed_chunks: int = 0
+    remaining_documents: int = 0
+    remaining_chunks: int = 0
+    documents: list[IndexedDocumentInfo] = Field(default_factory=list)
 
 
 class StatusResponse(BaseModel):
     """
     System status response.
-    
-    Attributes:
-        status: Current status (running, error, etc.)
-        message: Human-readable status message
-        pdf_loaded: Whether a PDF is currently loaded
-        model: Currently configured model
     """
+
     status: str = "running"
     message: str
     pdf_loaded: bool = False
+    documents_loaded: int = 0
+    total_chunks: int = 0
     model: str | None = None
 
 
@@ -262,6 +305,8 @@ class BaselineChunkPreview(BaseModel):
 
     page: int
     display_page: int
+    document_type: str = "pdf"
+    location_label: str | None = None
     chunk_index: int | None = None
     file_name: str | None = None
     text: str

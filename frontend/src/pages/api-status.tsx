@@ -81,29 +81,27 @@ const apiCardInner = {
 const apiStairItem = {
   hidden: {
     opacity: 1,
-    x: -14,
-    y: 8,
-    clipPath: "inset(0 100% 0 0)",
+    x: 0,
+    y: 6,
   },
   show: {
     opacity: 1,
     x: 0,
     y: 0,
-    clipPath: "inset(0 0% 0 0)",
     transition: {
-      duration: 0.56,
+      duration: 0.3,
       ease: [0.22, 1, 0.36, 1],
     },
   },
 };
 
 const apiGlassShellItem = {
-  hidden: { opacity: 0, y: 12 },
+  hidden: { opacity: 1, y: 10 },
   show: {
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.52,
+      duration: 0.35,
       ease: [0.22, 1, 0.36, 1],
     },
   },
@@ -113,7 +111,7 @@ function Sk({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-block rounded-md bg-white/10 align-middle animate-pulse",
+        "inline-block rounded-md bg-gray-200 align-middle animate-pulse",
         className,
       )}
       aria-hidden
@@ -179,19 +177,19 @@ function ObservabilityStatsCard({
   }
   return (
     <GlassCard variant="default" radius="lg" padding="default">
-      <GlassCardContent className="space-y-3 text-sm">
+      <GlassCardContent className="space-y-3.5 text-base">
         <div>
-          <h3 className="text-base font-semibold text-white">{title}</h3>
-          <p className="text-xs text-white/65">{subtitle}</p>
+          <h3 className="text-xl font-bold text-[#111827]">{title}</h3>
+          <p className="text-base text-[#374151]">{subtitle}</p>
         </div>
-        <div className="space-y-1.5 text-xs text-white/80">
+        <div className="space-y-2 text-base text-[#374151]">
           {rows.map(([label, val]) => (
             <div
               key={label}
-              className="flex justify-between gap-3 border-b border-white/5 pb-1 last:border-0"
+              className="flex justify-between gap-3 border-b border-gray-200 pb-1.5 last:border-0"
             >
-              <span className="text-white/70 shrink-0">{label}</span>
-              <span className="font-mono text-right text-sky-200/90 break-all">
+              <span className="text-[#4B5563] shrink-0 font-medium">{label}</span>
+              <span className="font-mono text-right font-semibold text-[#111827] break-all">
                 {val}
               </span>
             </div>
@@ -250,7 +248,7 @@ export function ApiStatusPage() {
       clipHorizontal={false}
       className="w-full min-w-0"
     >
-      <SectionWrapper className="w-full max-w-9xl mx-auto py-8 sm:py-12 px-2 sm:px-6">
+      <SectionWrapper className="w-full max-w-10xl mx-auto py-8 sm:py-12 px-4 sm:px-6 lg:px-10">
         <motion.div
           variants={apiStaggerRoot}
           initial="hidden"
@@ -262,36 +260,35 @@ export function ApiStatusPage() {
             <div>
               <motion.div
                 variants={apiLineGroup}
-                className="flex items-center gap-2 text-white"
+                className="flex items-center gap-3 text-[#111827]"
               >
                 <motion.span variants={apiStairItem} className="inline-flex">
-                  <Activity className="h-7 w-7 text-emerald-400" />
+                  <Activity className="h-9 w-9 text-[#2563EB]" />
                 </motion.span>
                 <motion.h1
                   variants={apiStairItem}
-                  className="text-2xl sm:text-3xl font-bold tracking-tight"
+                  className="heading-1 text-[#111827]"
                 >
-                  API status
+                  API Status
                 </motion.h1>
               </motion.div>
               <motion.p
                 variants={apiLineGroup}
-                className="mt-2 text-sm text-white/80 max-w-xl"
+                className="mt-2.5 text-lg text-[#374151] max-w-2xl"
               >
                 <motion.span variants={apiStairItem} className="block">
                   Live summary from{" "}
-                  <code className="text-xs text-sky-300/90 bg-white/5 px-1.5 py-0.5 rounded">
+                  <code className="text-base font-mono text-[#1D4ED8] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
                     {summaryUrl}
                   </code>
-                  .
                 </motion.span>
-                <motion.span variants={apiStairItem} className="block mt-1">
+                <motion.span variants={apiStairItem} className="block mt-1.5">
                   Frontend uses{" "}
-                  <code className="text-xs text-white/80">
+                  <code className="text-base font-mono text-[#111827] bg-gray-100 px-1.5 py-0.5 rounded">
                     VITE_API_BASE_URL
                   </code>{" "}
-                  → resolved API{" "}
-                  <code className="text-xs text-white/80 break-all">
+                  &rarr; resolved API{" "}
+                  <code className="text-base font-mono text-[#111827] break-all">
                     {API_BASE_URL}
                   </code>
                 </motion.span>
@@ -299,25 +296,25 @@ export function ApiStatusPage() {
             </div>
             <motion.div
               variants={apiButtonStrip}
-              className="flex flex-wrap items-center gap-2 shrink-0"
+              className="flex flex-wrap items-center gap-3 shrink-0"
             >
               <motion.div variants={apiStairItem}>
-                <Button variant="outline" size="sm" className="gap-1.5" asChild>
+                <Button variant="outline" size="default" className="gap-2" asChild>
                   <a href={docsUrl} target="_blank" rel="noopener noreferrer">
-                    <BookOpen className="h-4 w-4" />
+                    <BookOpen className="h-5 w-5" />
                     API Docs
-                    <ExternalLink className="h-3.5 w-3.5 opacity-60" />
+                    <ExternalLink className="h-4 w-4 text-[#4B5563]" />
                   </a>
                 </Button>
               </motion.div>
               <motion.div variants={apiStairItem}>
-                <Button variant="outline" size="sm" className="gap-1.5" asChild>
+                <Button variant="outline" size="default" className="gap-2" asChild>
                   <a
                     href={summaryUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <FileJson2 className="h-4 w-4" />
+                    <FileJson2 className="h-5 w-5" />
                     Raw JSON
                   </a>
                 </Button>
@@ -326,14 +323,14 @@ export function ApiStatusPage() {
               <motion.div variants={apiStairItem}>
                 <Button
                   variant="default"
-                  size="sm"
+                  size="default"
                   className="gap-2"
                   disabled={refreshing}
                   // Manual refresh is intentionally same fetch path as initial load.
                   onClick={() => void load(true)}
                 >
                   <RefreshCw
-                    className={cn("h-4 w-4", refreshing && "animate-spin")}
+                    className={cn("h-5 w-5", refreshing && "animate-spin")}
                   />
                   {refreshing ? "Refreshing…" : "Refresh"}
                 </Button>
@@ -343,8 +340,8 @@ export function ApiStatusPage() {
 
           {err ? (
             <motion.div variants={apiGlassShellItem}>
-              <GlassCard variant="outline" radius="lg" padding="default">
-                <GlassCardContent className="text-red-300 text-sm">
+              <GlassCard variant="outline" radius="lg" padding="default" className="border-red-300 bg-red-50">
+                <GlassCardContent className="text-red-800 text-lg font-medium">
                   {err}
                 </GlassCardContent>
               </GlassCard>
@@ -353,34 +350,34 @@ export function ApiStatusPage() {
 
           <motion.div
             variants={apiCardRow}
-            className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-5"
           >
             <motion.div variants={apiGlassShellItem}>
               <GlassCard variant="hover" radius="lg" padding="default">
-                <GlassCardContent className="space-y-2">
-                  <motion.div variants={apiCardInner} className="space-y-2">
+                <GlassCardContent className="space-y-2.5">
+                  <motion.div variants={apiCardInner} className="space-y-2.5">
                     <motion.p
                       variants={apiStairItem}
-                      className="text-xs font-medium uppercase tracking-wide text-white/80"
+                      className="text-sm font-bold uppercase tracking-wide text-[#4B5563]"
                     >
                       Status
                     </motion.p>
                     <motion.p
                       variants={apiStairItem}
-                      className="text-sm text-white/80 flex items-center gap-2"
+                      className="text-lg text-[#374151] flex items-center gap-2 font-medium"
                     >
                       <ShieldCheck
-                        className="h-4 w-4 shrink-0 text-emerald-300"
+                        className="h-5 w-5 shrink-0 text-emerald-600"
                         aria-hidden
                       />
                       Core provider check
                     </motion.p>
                     <motion.div
                       variants={apiStairItem}
-                      className="pt-1 min-h-[2rem] flex items-center"
+                      className="pt-1 min-h-[2.25rem] flex items-center"
                     >
                       {showSk ? (
-                        <Sk className="h-7 w-20" />
+                        <Sk className="h-8 w-24" />
                       ) : (
                         <Badge variant={statusBadgeVariant} size="lg">
                           {data?.status ?? "—"}
@@ -393,32 +390,32 @@ export function ApiStatusPage() {
             </motion.div>
             <motion.div variants={apiGlassShellItem}>
               <GlassCard variant="hover" radius="lg" padding="default">
-                <GlassCardContent className="space-y-2">
-                  <motion.div variants={apiCardInner} className="space-y-2">
+                <GlassCardContent className="space-y-2.5">
+                  <motion.div variants={apiCardInner} className="space-y-2.5">
                     <motion.p
                       variants={apiStairItem}
-                      className="text-xs font-medium uppercase tracking-wide text-white/80"
+                      className="text-sm font-bold uppercase tracking-wide text-[#4B5563]"
                     >
                       Providers
                     </motion.p>
                     <motion.p
                       variants={apiStairItem}
-                      className="text-sm text-white/80 flex items-center gap-2"
+                      className="text-lg text-[#374151] flex items-center gap-2 font-medium"
                     >
                       <Boxes
-                        className="h-4 w-4 shrink-0 text-cyan-300"
+                        className="h-5 w-5 shrink-0 text-[#2563EB]"
                         aria-hidden
                       />
                       Registered engines
                     </motion.p>
                     <motion.div
                       variants={apiStairItem}
-                      className="pt-1 min-h-[2.5rem] flex items-end"
+                      className="pt-1 min-h-[2.75rem] flex items-end"
                     >
                       {showSk ? (
                         <Sk className="h-10 w-14" />
                       ) : (
-                        <span className="text-3xl font-semibold text-white tabular-nums">
+                        <span className="text-4xl font-bold text-[#111827] tabular-nums">
                           {data?.providers ?? "—"}
                         </span>
                       )}
@@ -429,32 +426,32 @@ export function ApiStatusPage() {
             </motion.div>
             <motion.div variants={apiGlassShellItem}>
               <GlassCard variant="hover" radius="lg" padding="default">
-                <GlassCardContent className="space-y-2">
-                  <motion.div variants={apiCardInner} className="space-y-2">
+                <GlassCardContent className="space-y-2.5">
+                  <motion.div variants={apiCardInner} className="space-y-2.5">
                     <motion.p
                       variants={apiStairItem}
-                      className="text-xs font-medium uppercase tracking-wide text-white/80"
+                      className="text-sm font-bold uppercase tracking-wide text-[#4B5563]"
                     >
-                      Working / partial
+                      Working / Partial
                     </motion.p>
                     <motion.p
                       variants={apiStairItem}
-                      className="text-sm text-white/80 flex items-center gap-2"
+                      className="text-lg text-[#374151] flex items-center gap-2 font-medium"
                     >
                       <KeyRound
-                        className="h-4 w-4 shrink-0 text-amber-300"
+                        className="h-5 w-5 shrink-0 text-amber-600"
                         aria-hidden
                       />
                       Usable with keys or partial stack
                     </motion.p>
                     <motion.div
                       variants={apiStairItem}
-                      className="pt-1 min-h-[2.5rem] flex items-end"
+                      className="pt-1 min-h-[2.75rem] flex items-end"
                     >
                       {showSk ? (
                         <Sk className="h-10 w-14" />
                       ) : (
-                        <span className="text-3xl font-semibold text-white tabular-nums">
+                        <span className="text-4xl font-bold text-[#111827] tabular-nums">
                           {data?.working ?? "—"}
                         </span>
                       )}
@@ -467,33 +464,33 @@ export function ApiStatusPage() {
 
           <motion.div
             variants={apiCardRow}
-            className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+            className="grid grid-cols-1 sm:grid-cols-2 gap-5"
           >
             <motion.div variants={apiGlassShellItem}>
               <GlassCard variant="hover" radius="lg" padding="default">
-                <GlassCardContent className="space-y-2">
-                  <motion.div variants={apiCardInner} className="space-y-2">
+                <GlassCardContent className="space-y-2.5">
+                  <motion.div variants={apiCardInner} className="space-y-2.5">
                     <motion.p
                       variants={apiStairItem}
-                      className="text-xs font-medium uppercase tracking-wide text-white/80"
+                      className="text-sm font-bold uppercase tracking-wide text-[#4B5563]"
                     >
-                      PDFs uploaded
+                      PDFs Uploaded
                     </motion.p>
                     <motion.p
                       variants={apiStairItem}
-                      className="text-sm text-white/80 flex items-center gap-2"
+                      className="text-lg text-[#374151] flex items-center gap-2 font-medium"
                     >
-                      <FileText className="h-4 w-4 shrink-0 text-sky-300" />
+                      <FileText className="h-5 w-5 shrink-0 text-[#2563EB]" />
                       Successful uploads (all time)
                     </motion.p>
                     <motion.div
                       variants={apiStairItem}
-                      className="pt-1 min-h-[2.5rem] flex items-end"
+                      className="pt-1 min-h-[2.75rem] flex items-end"
                     >
                       {showSk ? (
                         <Sk className="h-10 w-14" />
                       ) : (
-                        <span className="text-3xl font-semibold text-white tabular-nums">
+                        <span className="text-4xl font-bold text-[#111827] tabular-nums">
                           {data?.total_pdf_uploads ?? "—"}
                         </span>
                       )}
@@ -504,29 +501,29 @@ export function ApiStatusPage() {
             </motion.div>
             <motion.div variants={apiGlassShellItem}>
               <GlassCard variant="hover" radius="lg" padding="default">
-                <GlassCardContent className="space-y-2">
-                  <motion.div variants={apiCardInner} className="space-y-2">
+                <GlassCardContent className="space-y-2.5">
+                  <motion.div variants={apiCardInner} className="space-y-2.5">
                     <motion.p
                       variants={apiStairItem}
-                      className="text-xs font-medium uppercase tracking-wide text-white/80"
+                      className="text-sm font-bold uppercase tracking-wide text-[#4B5563]"
                     >
-                      Chat completions
+                      Chat Completions
                     </motion.p>
                     <motion.p
                       variants={apiStairItem}
-                      className="text-sm text-white/80 flex items-center gap-2"
+                      className="text-lg text-[#374151] flex items-center gap-2 font-medium"
                     >
-                      <MessageSquare className="h-4 w-4 shrink-0 text-violet-300" />
-                      Successful /ask & stream (all time)
+                      <MessageSquare className="h-5 w-5 shrink-0 text-purple-700" />
+                      Successful /ask &amp; stream (all time)
                     </motion.p>
                     <motion.div
                       variants={apiStairItem}
-                      className="pt-1 min-h-[2.5rem] flex items-end"
+                      className="pt-1 min-h-[2.75rem] flex items-end"
                     >
                       {showSk ? (
                         <Sk className="h-10 w-14" />
                       ) : (
-                        <span className="text-3xl font-semibold text-white tabular-nums">
+                        <span className="text-4xl font-bold text-[#111827] tabular-nums">
                           {data?.total_chat_completions ?? "—"}
                         </span>
                       )}
@@ -539,40 +536,40 @@ export function ApiStatusPage() {
 
           <motion.div
             variants={apiCardRow}
-            className="grid grid-cols-1 md:grid-cols-2 gap-4"
+            className="grid grid-cols-1 md:grid-cols-2 gap-5"
           >
             <motion.div variants={apiGlassShellItem}>
               <GlassCard variant="default" radius="lg" padding="default">
-                <GlassCardContent className="space-y-3 text-sm">
-                  <motion.div variants={apiCardInner} className="space-y-3">
+                <GlassCardContent className="space-y-3.5 text-base">
+                  <motion.div variants={apiCardInner} className="space-y-3.5">
                     <motion.h2
                       variants={apiStairItem}
-                      className="text-base font-semibold text-white flex items-center gap-2"
+                      className="text-xl font-bold text-[#111827] flex items-center gap-2.5"
                     >
-                      <Cpu className="h-4 w-4 text-violet-300" />
-                      Frontend runtime
+                      <Cpu className="h-5 w-5 text-[#2563EB]" />
+                      Frontend Runtime
                     </motion.h2>
                     <motion.div
                       variants={apiCardInner}
-                      className="space-y-2 text-white/80"
+                      className="space-y-2.5 text-[#374151]"
                     >
                       <motion.div
                         variants={apiStairItem}
-                        className="flex justify-between gap-4 border-b border-white/5 pb-2"
+                        className="flex justify-between gap-4 border-b border-gray-200 pb-2"
                       >
-                        <span className="text-white/80 shrink-0">Mode</span>
-                        <span className="text-right font-mono text-xs text-sky-200/90 break-all">
+                        <span className="text-[#4B5563] shrink-0 font-medium">Mode</span>
+                        <span className="text-right font-mono text-base font-semibold text-[#111827] break-all">
                           {mode}
                         </span>
                       </motion.div>
                       <motion.div
                         variants={apiStairItem}
-                        className="flex justify-between gap-4 border-b border-white/5 pb-2"
+                        className="flex justify-between gap-4 border-b border-gray-200 pb-2"
                       >
-                        <span className="text-white/80 shrink-0">API base</span>
-                        <span className="text-right font-mono text-xs text-sky-200/90 break-all min-w-0">
+                        <span className="text-[#4B5563] shrink-0 font-medium">API base</span>
+                        <span className="text-right font-mono text-base font-semibold text-[#111827] break-all min-w-0">
                           {showSk ? (
-                            <Sk className="h-4 w-full max-w-[220px] ml-auto" />
+                            <Sk className="h-5 w-full max-w-[220px] ml-auto" />
                           ) : (
                             API_BASE_URL
                           )}
@@ -582,14 +579,14 @@ export function ApiStatusPage() {
                         variants={apiStairItem}
                         className="flex justify-between gap-4"
                       >
-                        <span className="text-white/80 shrink-0">
+                        <span className="text-[#4B5563] shrink-0 font-medium">
                           Default model
                         </span>
-                        <span className="text-right font-mono text-xs min-w-0">
+                        <span className="text-right font-mono text-base min-w-0">
                           {showSk ? (
-                            <Sk className="h-4 w-40 max-w-full ml-auto" />
+                            <Sk className="h-5 w-40 max-w-full ml-auto" />
                           ) : (
-                            <span className="text-emerald-200/90 break-all">
+                            <span className="font-semibold text-emerald-700 break-all">
                               {data?.default_model ?? "—"}
                             </span>
                           )}
@@ -602,27 +599,27 @@ export function ApiStatusPage() {
             </motion.div>
             <motion.div variants={apiGlassShellItem}>
               <GlassCard variant="default" radius="lg" padding="default">
-                <GlassCardContent className="space-y-3 text-sm">
-                  <motion.div variants={apiCardInner} className="space-y-3">
+                <GlassCardContent className="space-y-3.5 text-base">
+                  <motion.div variants={apiCardInner} className="space-y-3.5">
                     <motion.h2
                       variants={apiStairItem}
-                      className="text-base font-semibold text-white flex items-center gap-2"
+                      className="text-xl font-bold text-[#111827] flex items-center gap-2.5"
                     >
-                      <Network className="h-4 w-4 text-cyan-300" />
-                      Backend routing
+                      <Network className="h-5 w-5 text-[#2563EB]" />
+                      Backend Routing
                     </motion.h2>
                     <motion.div
                       variants={apiCardInner}
-                      className="space-y-2 text-white/80"
+                      className="space-y-2.5 text-[#374151]"
                     >
                       <motion.div
                         variants={apiStairItem}
-                        className="flex justify-between gap-4 border-b border-white/5 pb-2"
+                        className="flex justify-between gap-4 border-b border-gray-200 pb-2"
                       >
-                        <span className="text-white/80 shrink-0">Health</span>
-                        <span className="text-right font-mono text-[11px] text-sky-200/90 break-all min-w-0">
+                        <span className="text-[#4B5563] shrink-0 font-medium">Health</span>
+                        <span className="text-right font-mono text-sm font-medium text-[#111827] break-all min-w-0">
                           {showSk ? (
-                            <Sk className="h-4 w-full max-w-[240px] ml-auto" />
+                            <Sk className="h-5 w-full max-w-[240px] ml-auto" />
                           ) : (
                             healthUrl
                           )}
@@ -630,12 +627,12 @@ export function ApiStatusPage() {
                       </motion.div>
                       <motion.div
                         variants={apiStairItem}
-                        className="flex justify-between gap-4 border-b border-white/5 pb-2"
+                        className="flex justify-between gap-4 border-b border-gray-200 pb-2"
                       >
-                        <span className="text-white/80 shrink-0">OpenAPI</span>
-                        <span className="text-right font-mono text-[11px] text-sky-200/90 break-all min-w-0">
+                        <span className="text-[#4B5563] shrink-0 font-medium">OpenAPI</span>
+                        <span className="text-right font-mono text-sm font-medium text-[#111827] break-all min-w-0">
                           {showSk ? (
-                            <Sk className="h-4 w-full max-w-[240px] ml-auto" />
+                            <Sk className="h-5 w-full max-w-[240px] ml-auto" />
                           ) : (
                             docsUrl
                           )}
@@ -643,14 +640,14 @@ export function ApiStatusPage() {
                       </motion.div>
                       <motion.div
                         variants={apiStairItem}
-                        className="flex justify-between gap-4 border-b border-white/5 pb-2"
+                        className="flex justify-between gap-4 border-b border-gray-200 pb-2"
                       >
-                        <span className="text-white/80 shrink-0">
+                        <span className="text-[#4B5563] shrink-0 font-medium">
                           Runtime JSON
                         </span>
-                        <span className="text-right font-mono text-[11px] text-sky-200/90 break-all min-w-0">
+                        <span className="text-right font-mono text-sm font-medium text-[#111827] break-all min-w-0">
                           {showSk ? (
-                            <Sk className="h-4 w-full max-w-[240px] ml-auto" />
+                            <Sk className="h-5 w-full max-w-[240px] ml-auto" />
                           ) : (
                             summaryUrl
                           )}
@@ -660,12 +657,12 @@ export function ApiStatusPage() {
                         variants={apiStairItem}
                         className="flex justify-between gap-4"
                       >
-                        <span className="text-white/80 shrink-0">
+                        <span className="text-[#4B5563] shrink-0 font-medium">
                           App version
                         </span>
-                        <span className="text-right font-mono text-xs">
+                        <span className="text-right font-mono text-base font-semibold text-[#111827]">
                           {showSk ? (
-                            <Sk className="h-4 w-24 ml-auto" />
+                            <Sk className="h-5 w-24 ml-auto" />
                           ) : (
                             (data?.app_version ?? "—")
                           )}
@@ -680,29 +677,29 @@ export function ApiStatusPage() {
 
           <motion.div variants={apiGlassShellItem}>
             <GlassCard variant="default" radius="lg" padding="default">
-              <GlassCardContent className="space-y-3 text-sm">
-                <motion.div variants={apiCardInner} className="space-y-3">
+              <GlassCardContent className="space-y-4 text-base">
+                <motion.div variants={apiCardInner} className="space-y-4">
                   <motion.h2
                     variants={apiStairItem}
-                    className="text-base font-semibold text-white flex items-center gap-2"
+                    className="text-xl font-bold text-[#111827] flex items-center gap-2.5"
                   >
-                    <Settings2 className="h-4 w-4 text-amber-300" />
-                    Server limits & pipeline
+                    <Settings2 className="h-5 w-5 text-amber-600" />
+                    Server Limits &amp; Pipeline
                   </motion.h2>
                   <motion.div
                     variants={apiCardRow}
-                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3 text-white/70"
+                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3.5 text-[#374151]"
                   >
                     <motion.div
                       variants={apiStairItem}
-                      className="flex justify-between gap-3 border-b border-white/5 sm:border-0 pb-2 sm:pb-0"
+                      className="flex justify-between gap-3 border-b border-gray-200 sm:border-0 pb-2 sm:pb-0"
                     >
-                      <span className="text-white/70 shrink-0">
+                      <span className="text-[#4B5563] shrink-0 font-medium">
                         Pipeline agents
                       </span>
-                      <span className="font-mono text-xs text-right min-w-[2rem]">
+                      <span className="font-mono text-base font-bold text-[#111827] text-right min-w-[2rem]">
                         {showSk ? (
-                          <Sk className="h-4 w-8 ml-auto" />
+                          <Sk className="h-5 w-10 ml-auto" />
                         ) : (
                           (data?.pipeline_agents ?? "—")
                         )}
@@ -710,14 +707,14 @@ export function ApiStatusPage() {
                     </motion.div>
                     <motion.div
                       variants={apiStairItem}
-                      className="flex justify-between gap-3 border-b border-white/5 sm:border-0 pb-2 sm:pb-0"
+                      className="flex justify-between gap-3 border-b border-gray-200 sm:border-0 pb-2 sm:pb-0"
                     >
-                      <span className="text-white/70 shrink-0">
+                      <span className="text-[#4B5563] shrink-0 font-medium">
                         Embedding chain steps
                       </span>
-                      <span className="font-mono text-xs text-right min-w-[2rem]">
+                      <span className="font-mono text-base font-bold text-[#111827] text-right min-w-[2rem]">
                         {showSk ? (
-                          <Sk className="h-4 w-8 ml-auto" />
+                          <Sk className="h-5 w-10 ml-auto" />
                         ) : (
                           (data?.embedding_chain_steps ?? "—")
                         )}
@@ -725,14 +722,14 @@ export function ApiStatusPage() {
                     </motion.div>
                     <motion.div
                       variants={apiStairItem}
-                      className="flex justify-between gap-3 border-b border-white/5 sm:border-0 pb-2 sm:pb-0"
+                      className="flex justify-between gap-3 border-b border-gray-200 sm:border-0 pb-2 sm:pb-0"
                     >
-                      <span className="text-white/70 shrink-0">
+                      <span className="text-[#4B5563] shrink-0 font-medium">
                         LLM keys configured
                       </span>
-                      <span className="font-mono text-xs text-right min-w-[2rem]">
+                      <span className="font-mono text-base font-bold text-[#111827] text-right min-w-[2rem]">
                         {showSk ? (
-                          <Sk className="h-4 w-8 ml-auto" />
+                          <Sk className="h-5 w-10 ml-auto" />
                         ) : (
                           (data?.llm_providers_ready ?? "—")
                         )}
@@ -740,14 +737,14 @@ export function ApiStatusPage() {
                     </motion.div>
                     <motion.div
                       variants={apiStairItem}
-                      className="flex justify-between gap-3 border-b border-white/5 sm:border-0 pb-2 sm:pb-0"
+                      className="flex justify-between gap-3 border-b border-gray-200 sm:border-0 pb-2 sm:pb-0"
                     >
-                      <span className="text-white/70 shrink-0">
+                      <span className="text-[#4B5563] shrink-0 font-medium">
                         Rate limit upload / min
                       </span>
-                      <span className="font-mono text-xs text-right min-w-[2rem]">
+                      <span className="font-mono text-base font-bold text-[#111827] text-right min-w-[2rem]">
                         {showSk ? (
-                          <Sk className="h-4 w-10 ml-auto" />
+                          <Sk className="h-5 w-10 ml-auto" />
                         ) : (
                           (data?.rate_limit_upload_per_minute ?? "—")
                         )}
@@ -755,14 +752,14 @@ export function ApiStatusPage() {
                     </motion.div>
                     <motion.div
                       variants={apiStairItem}
-                      className="flex justify-between gap-3 border-b border-white/5 sm:border-0 pb-2 sm:pb-0"
+                      className="flex justify-between gap-3 border-b border-gray-200 sm:border-0 pb-2 sm:pb-0"
                     >
-                      <span className="text-white/70 shrink-0">
+                      <span className="text-[#4B5563] shrink-0 font-medium">
                         Rate limit ask / min
                       </span>
-                      <span className="font-mono text-xs text-right min-w-[2rem]">
+                      <span className="font-mono text-base font-bold text-[#111827] text-right min-w-[2rem]">
                         {showSk ? (
-                          <Sk className="h-4 w-10 ml-auto" />
+                          <Sk className="h-5 w-10 ml-auto" />
                         ) : (
                           (data?.rate_limit_ask_per_minute ?? "—")
                         )}
@@ -770,14 +767,14 @@ export function ApiStatusPage() {
                     </motion.div>
                     <motion.div
                       variants={apiStairItem}
-                      className="flex justify-between gap-3 border-b border-white/5 sm:border-0 pb-2 sm:pb-0"
+                      className="flex justify-between gap-3 border-b border-gray-200 sm:border-0 pb-2 sm:pb-0"
                     >
-                      <span className="text-white/70 shrink-0">
+                      <span className="text-[#4B5563] shrink-0 font-medium">
                         Max vector sessions (LRU)
                       </span>
-                      <span className="font-mono text-xs text-right min-w-[2rem]">
+                      <span className="font-mono text-base font-bold text-[#111827] text-right min-w-[2rem]">
                         {showSk ? (
-                          <Sk className="h-4 w-10 ml-auto" />
+                          <Sk className="h-5 w-10 ml-auto" />
                         ) : (
                           (data?.max_vector_sessions ?? "—")
                         )}
@@ -787,12 +784,12 @@ export function ApiStatusPage() {
                       variants={apiStairItem}
                       className="flex justify-between gap-3 sm:col-span-2 lg:col-span-1"
                     >
-                      <span className="text-white/70 shrink-0">
+                      <span className="text-[#4B5563] shrink-0 font-medium">
                         FAISS session max age (days)
                       </span>
-                      <span className="font-mono text-xs text-right min-w-[2rem]">
+                      <span className="font-mono text-base font-bold text-[#111827] text-right min-w-[2rem]">
                         {showSk ? (
-                          <Sk className="h-4 w-10 ml-auto" />
+                          <Sk className="h-5 w-10 ml-auto" />
                         ) : (
                           (data?.faiss_session_max_age_days ?? "—")
                         )}
@@ -806,13 +803,13 @@ export function ApiStatusPage() {
 
           {/* LLM & Pipeline Observability (Pipeline 1 vs Pipeline 2 + Planner/Generator Breakdown) */}
           {data?.llm_observability && (
-            <motion.div variants={apiLineGroup} className="space-y-4">
+            <motion.div variants={apiLineGroup} className="space-y-5">
               <div>
-                <h2 className="text-lg font-semibold text-white mb-1 flex items-center gap-2">
-                  <Activity className="h-5 w-5 text-emerald-300" />
+                <h2 className="heading-2 text-[#111827] mb-1.5 flex items-center gap-2.5">
+                  <Activity className="h-7 w-7 text-[#2563EB]" />
                   Pipeline &amp; LLM Observability
                 </h2>
-                <p className="text-xs text-white/70">
+                <p className="text-lg text-[#374151]">
                   Live concurrency limits (global{" "}
                   {data.llm_observability.concurrency.global_in_flight ?? 0}/
                   {data.llm_observability.concurrency.global_max_concurrency ?? 3}
@@ -824,7 +821,7 @@ export function ApiStatusPage() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <ObservabilityStatsCard
                   title="Pipeline 1 · Existing RAG (Baseline)"
                   subtitle="Standard sequential multi-agent synthesis"
@@ -839,7 +836,7 @@ export function ApiStatusPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {(
                   [
                     ["query_planner", "Query Planner", "Domain & query planning calls"],
@@ -862,18 +859,18 @@ export function ApiStatusPage() {
           <motion.div variants={apiLineGroup}>
             <motion.h2
               variants={apiStairItem}
-              className="text-lg font-semibold text-white mb-1 flex items-center gap-2"
+              className="heading-2 text-[#111827] mb-1.5 flex items-center gap-2.5"
             >
-              <Network className="h-5 w-5 text-sky-300" />
-              Provider status
+              <Network className="h-7 w-7 text-[#2563EB]" />
+              Provider Status
             </motion.h2>
             <motion.p
               variants={apiStairItem}
-              className="text-xs text-white/70 mb-4 font-mono break-all"
+              className="text-base text-[#4B5563] mb-5 font-mono break-all"
             >
               {summaryUrl}
             </motion.p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               {showSk
                 ? Array.from(
                     { length: Math.max(1, data?.providers ?? 5) },
@@ -885,16 +882,16 @@ export function ApiStatusPage() {
                         padding="default"
                       >
                         <GlassCardContent className="flex gap-3">
-                          <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-white/20" />
+                          <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full bg-gray-300" />
                           <div className="min-w-0 flex-1 space-y-2">
                             <div className="flex items-center justify-between gap-2 flex-wrap">
-                              <Sk className="h-5 w-32" />
+                              <Sk className="h-6 w-36" />
                               <div className="min-h-[1.5rem] flex items-center">
                                 <Sk className="h-6 w-24" />
                               </div>
                             </div>
-                            <p className="text-xs text-white/80 leading-relaxed">
-                              <Sk className="h-3 w-full max-w-md" />
+                            <p className="text-base text-[#374151] leading-relaxed">
+                              <Sk className="h-4 w-full max-w-md" />
                             </p>
                           </div>
                         </GlassCardContent>
@@ -908,20 +905,20 @@ export function ApiStatusPage() {
                       radius="lg"
                       padding="default"
                     >
-                      <GlassCardContent className="flex gap-3">
+                      <GlassCardContent className="flex gap-3.5">
                         <span
                           className={cn(
-                            "mt-1 h-2.5 w-2.5 shrink-0 rounded-full",
+                            "mt-2 h-3 w-3 shrink-0 rounded-full",
                             row.status === "working"
-                              ? "bg-emerald-400"
+                              ? "bg-emerald-600"
                               : row.status === "partial"
-                                ? "bg-amber-400"
-                                : "bg-red-400",
+                                ? "bg-amber-500"
+                                : "bg-red-600",
                           )}
                         />
                         <div className="min-w-0 flex-1 space-y-2">
                           <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <span className="font-mono text-sm text-white font-medium">
+                            <span className="font-mono text-lg text-[#111827] font-bold">
                               {row.display_name}
                             </span>
                             <div className="min-h-[1.5rem] flex items-center">
@@ -933,11 +930,11 @@ export function ApiStatusPage() {
                               </Badge>
                             </div>
                           </div>
-                          <p className="text-xs text-white/80 leading-relaxed">
+                          <p className="text-base text-[#374151] leading-relaxed">
                             {/* LLM readiness and embedding readiness can differ by provider. */}
-                            LLM: {row.llm_ready ? "ready" : "no key"} ·
+                            LLM: <span className="font-semibold text-[#111827]">{row.llm_ready ? "ready" : "no key"}</span> &bull;
                             Embeddings:{" "}
-                            {row.embedding_ready ? "ready" : "not in chain"}
+                            <span className="font-semibold text-[#111827]">{row.embedding_ready ? "ready" : "not in chain"}</span>
                           </p>
                         </div>
                       </GlassCardContent>

@@ -128,30 +128,26 @@ const modelListVariants = {
 const modelItemVariants = {
   hidden: {
     opacity: 1,
-    x: -14,
+    x: 0,
     y: 6,
-    clipPath: "inset(0 100% 0 0)",
   },
   visible: {
     opacity: 1,
     x: 0,
     y: 0,
-    clipPath: "inset(0 0% 0 0)",
     transition: {
-      duration: 0.56,
+      duration: 0.35,
       ease: [0.22, 1, 0.36, 1],
     },
   },
 };
 
-/** Footer note: slow opacity ease-in-out (matches how-it-works tech strip) */
 const modelsFooterNoteVariants = {
-  hidden: { opacity: 0 },
+  hidden: { opacity: 1 },
   visible: {
     opacity: 1,
     transition: {
-      duration: 1.2,
-      ease: [0.42, 0, 0.58, 1],
+      duration: 0.35,
     },
   },
 };
@@ -165,9 +161,8 @@ function ProviderCard({
 }) {
   const cardRef = React.useRef<HTMLDivElement | null>(null);
   const isInView = useInView(cardRef, {
-    once: false,
-    amount: 0.24,
-    margin: "0px 0px -8% 0px",
+    once: true,
+    amount: 0.1,
   });
 
   return (
@@ -181,33 +176,31 @@ function ProviderCard({
     >
       <GlassCard variant="hover" padding="lg" className="h-full">
         <GlassCardContent>
-          <div className="flex items-start gap-4 mb-6">
+          <div className="flex items-start gap-4 mb-5">
             <motion.div
-              className={`w-12 h-12 rounded-xl bg-gradient-to-br ${provider.color} p-[1px] shadow-lg shadow-black/25`}
-              whileHover={{ scale: 1.08, rotate: 4 }}
+              className={`w-13 h-13 p-3 rounded-xl bg-gradient-to-br ${provider.color} flex items-center justify-center shadow-sm`}
+              whileHover={{ scale: 1.06 }}
               transition={{ type: "spring", stiffness: 320 }}
             >
-              <div className="w-full h-full rounded-[11px] bg-slate-950/80 backdrop-blur-sm border border-white/10 flex items-center justify-center">
-                <provider.icon className="w-6 h-6 text-white" />
-              </div>
+              <provider.icon className="w-7 h-7 text-white" />
             </motion.div>
             <div className="min-w-0">
-              <h3 className="text-lg font-semibold text-white">
+              <h3 className="heading-3 text-[#111827]">
                 {provider.name}
               </h3>
-              <Badge variant="outline" size="sm" className="mt-1.5">
+              <Badge variant="default" size="sm" className="mt-1.5">
                 {provider.badge}
               </Badge>
             </div>
           </div>
 
-          <p className="text-sm text-white/90 mb-4 leading-relaxed">
+          <p className="text-lg text-[#374151] mb-4 leading-relaxed">
             {provider.description}
           </p>
 
           <motion.ul
             custom={index}
-            className="space-y-1.5 min-w-0 list-none p-0 m-0"
+            className="space-y-2 min-w-0 list-none p-0 m-0"
             variants={modelListVariants}
             initial="hidden"
             animate={isInView ? "visible" : "hidden"}
@@ -216,9 +209,9 @@ function ProviderCard({
               <motion.li
                 key={model}
                 variants={modelItemVariants}
-                className="flex items-center gap-2 text-sm text-white/90 break-words"
+                className="flex items-center gap-2.5 text-lg font-medium text-[#111827] break-words"
               >
-                <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-purple-400" />
+                <span className="w-2 h-2 shrink-0 rounded-full bg-[#2563EB]" />
                 {model}
               </motion.li>
             ))}
@@ -232,31 +225,31 @@ function ProviderCard({
 export function ModelsSection() {
   return (
     <SectionWrapper id="models">
-      <div className="text-center mb-8 md:mb-10 xl:mb-12">
+      <div className="text-center mb-10 md:mb-12">
         <ScrollReveal direction="up">
           <Badge
             variant="info"
+            size="lg"
             className="mb-4"
-            icon={<Server className="w-3 h-3" />}
+            icon={<Server className="w-5 h-5" />}
           >
             Multi-Provider Support
           </Badge>
         </ScrollReveal>
         <ScrollReveal direction="up" delay={0.08}>
-          <h2 className="heading-2 text-white mb-4">
-            Powered by <span className="gradient-text">Multiple AI Models</span>
+          <h2 className="heading-2 text-[#111827] mb-4">
+            Powered by <span className="text-[#2563EB]">Multiple AI Models</span>
           </h2>
         </ScrollReveal>
         <ScrollReveal direction="up" delay={0.14}>
-          <p className="body-large max-w-3xl mx-auto">
-            Failover order matches the backend: OpenRouter, then Groq, Gemini,
-            Hugging Face, and optional direct OpenAI — so answers keep flowing
-            when a provider errors or rate-limits.
+          <p className="body-large max-w-3xl mx-auto text-[#374151]">
+            Switch strictly between OpenRouter and Groq from the chat interface,
+            with curated models for every workload.
           </p>
         </ScrollReveal>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6 px-1 sm:px-0">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {providers.map((provider, index) => (
           <ProviderCard key={provider.name} provider={provider} index={index} />
         ))}
@@ -266,15 +259,17 @@ export function ModelsSection() {
         variants={modelsFooterNoteVariants}
         initial="hidden"
         whileInView="visible"
-        viewport={{ once: false, amount: 0.22, margin: "0px 0px 14% 0px" }}
-        className="mx-auto mt-10 flex max-w-9xl flex-wrap items-center justify-center gap-2 text-center text-sm text-white/90"
+        viewport={{ once: true, amount: 0.1 }}
+        className="mx-auto mt-10 flex max-w-10xl flex-wrap items-center justify-center gap-2 text-center text-lg text-[#374151]"
       >
-        <RefreshCw className="h-4 w-4 shrink-0 text-sky-400" />
+        <RefreshCw className="h-5 w-5 shrink-0 text-[#2563EB]" />
         <span>
-          Up to {PROVIDER_COUNT} providers with ordered retries — the chat UI
-          loads live models from the{" "}
-          <code className="text-xs text-white/80">/models</code> endpoint on
-          your configured API base URL when the backend is reachable.
+          Up to {PROVIDER_COUNT} providers supported — the chat UI loads live
+          models from the{" "}
+          <code className="rounded bg-gray-100 border border-[#D1D5DB] px-2 py-0.5 text-base font-mono text-[#111827]">
+            /models
+          </code>{" "}
+          endpoint when the backend is reachable.
         </span>
       </motion.div>
     </SectionWrapper>

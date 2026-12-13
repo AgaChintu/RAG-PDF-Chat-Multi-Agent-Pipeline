@@ -280,6 +280,7 @@ class IntelligentRAGOrchestrator:
         model: str | None = None,
         provider: str | None = None,
         include_sources: bool = True,
+        custom_instructions: str | None = None,
     ) -> IntelligentRunResult:
         request_id = str(uuid.uuid4())[:12]
         t_start = time.perf_counter()
@@ -365,6 +366,7 @@ class IntelligentRAGOrchestrator:
                 model=req_model,
                 provider=provider,
                 request_id=request_id,
+                custom_instructions=custom_instructions,
             )
             llm_calls.append(ans_call)
             _record_call_fallbacks([ans_call], "answer", fallbacks)
@@ -435,10 +437,17 @@ class IntelligentRAGOrchestrator:
         stage_timings["citation_validation_ms"] = round((time.perf_counter() - t6) * 1000, 2)
         stage_timings["total_ms"] = round((time.perf_counter() - t_start) * 1000, 2)
 
-        # Preserve 0-based page strings in `sources` to match existing ChatMessage 1-based UI formatting,
-        # while trace.retrieved_chunks carries both raw `page` and 1-based `display_page`.
         sources = (
-            list(dict.fromkeys(str(r.page) for r in records))
+            list(
+                dict.fromkeys(
+                    (
+                        f"{r.file_name} — {r.location_label or 'Document body'}"
+                        if r.document_type == "docx"
+                        else f"{r.file_name} — Page {r.display_page}"
+                    )
+                    for r in records
+                )
+            )
             if include_sources
             else []
         )
@@ -486,6 +495,7 @@ class IntelligentRAGOrchestrator:
         model: str | None = None,
         provider: str | None = None,
         include_sources: bool = True,
+        custom_instructions: str | None = None,
     ) -> AsyncGenerator[dict[str, Any], None]:
         """Yield structured events (status, plan, token, done, error) for SSE streaming."""
         request_id = str(uuid.uuid4())[:12]
@@ -564,6 +574,7 @@ class IntelligentRAGOrchestrator:
                 model=req_model,
                 provider=provider,
                 request_id=request_id,
+                custom_instructions=custom_instructions,
             ):
                 if ev.get("type") == "token":
                     tok = ev.get("content", "")
@@ -674,7 +685,20 @@ class IntelligentRAGOrchestrator:
         stage_timings["citation_validation_ms"] = round((time.perf_counter() - t6) * 1000, 2)
         stage_timings["total_ms"] = round((time.perf_counter() - t_start) * 1000, 2)
 
-        sources = list(dict.fromkeys(str(r.page) for r in records)) if include_sources else []
+        sources = (
+            list(
+                dict.fromkeys(
+                    (
+                        f"{r.file_name} — {r.location_label or 'Document body'}"
+                        if r.document_type == "docx"
+                        else f"{r.file_name} — Page {r.display_page}"
+                    )
+                    for r in records
+                )
+            )
+            if include_sources
+            else []
+        )
         any_fallback = any(c.fallback_used for c in llm_calls)
         reasons = [c.fallback_reason for c in llm_calls if c.fallback_used and c.fallback_reason]
         combined_fallback_reason = "; ".join(reasons) if reasons else None

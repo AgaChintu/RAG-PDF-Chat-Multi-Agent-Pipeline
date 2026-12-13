@@ -1,140 +1,86 @@
 """
 PDF Processing Service
 
-Handles loading, parsing, and chunking of PDF documents.
-Uses LangChain for document loading and text splitting.
+Preserves the ``PDFProcessor`` / ``ProcessedPDF`` API while delegating document
+loading, validation, metadata tagging, and chunking to ``DocumentProcessor``.
 """
 
-import os
-import tempfile
+from __future__ import annotations
+
 from dataclasses import dataclass
 
-from langchain_community.document_loaders import PyPDFLoader
 from langchain_core.documents import Document
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from ..config import get_settings
+from .document_processor import DocumentProcessor
 
 
 @dataclass
 class ProcessedPDF:
     """
-    Result of PDF processing.
-    
+    Result of PDF processing (kept for backward compatibility).
+
     Attributes:
         chunks: List of document chunks
         file_name: Original file name
         total_pages: Number of pages in PDF
         total_chunks: Number of chunks created
     """
+
     chunks: list[Document]
     file_name: str
     total_pages: int
     total_chunks: int
+    document_id: str | None = None
+    document_type: str = "pdf"
+    file_size: int = 0
+    total_sections: int = 0
+
+    @property
+    def section_count(self) -> int:
+        return self.total_sections
 
 
-class PDFProcessor:
+class PDFProcessor(DocumentProcessor):
     """
-    Service for processing PDF documents.
-    
-    Handles:
-    - Loading PDF files
-    - Splitting into manageable chunks
-    - Text cleaning and preprocessing
-    
-    Usage:
-        processor = PDFProcessor()
-        result = processor.process_file(uploaded_file)
+    Backward-compatible processor supporting PDF and DOCX files.
+
+    Existing callers calling ``process_uploaded_file(bytes, filename)`` or
+    ``process_file(path, filename)`` continue receiving ``ProcessedPDF``-compatible
+    attributes (``chunks``, ``file_name``, ``total_pages``, ``total_chunks``).
     """
-    
-    def __init__(
+
+    def process_file(  # type: ignore[override]
         self,
-        chunk_size: int | None = None,
-        chunk_overlap: int | None = None
-    ):
-        """
-        Initialize the PDF processor.
-        
-        Args:
-            chunk_size: Size of text chunks (default from settings)
-            chunk_overlap: Overlap between chunks (default from settings)
-        """
-        settings = get_settings()
-        self.chunk_size = chunk_size or settings.chunk_size
-        self.chunk_overlap = chunk_overlap or settings.chunk_overlap
-        
-        # Overlap preserves context across chunk boundaries (important for legal/technical PDFs).
-        self.text_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=self.chunk_size,
-            chunk_overlap=self.chunk_overlap,
-            length_function=len,
-            separators=["\n\n", "\n", ". ", " ", ""],  # Prioritize semantic breaks
-        )
-    
-    def process_file(self, file_path: str, file_name: str = "document.pdf") -> ProcessedPDF:
-        """
-        Process a PDF file into chunks.
-        
-        Args:
-            file_path: Path to the PDF file
-            file_name: Original file name for metadata
-            
-        Returns:
-            ProcessedPDF with chunks and metadata
-            
-        Raises:
-            ValueError: If file is not a valid PDF
-            IOError: If file cannot be read
-        """
-        # Load PDF using PyPDFLoader
-        loader = PyPDFLoader(file_path)
-        documents = loader.load()
-        
-        if not documents:
-            raise ValueError("PDF appears to be empty or could not be parsed")
-        
-        # Add metadata to each document
-        for doc in documents:
-            doc.metadata["source_file"] = file_name
-        
-        # Split documents into chunks
-        chunks = self.text_splitter.split_documents(documents)
-        
-        # Add chunk indices to metadata
-        for i, chunk in enumerate(chunks):
-            chunk.metadata["chunk_index"] = i
-            chunk.metadata["total_chunks"] = len(chunks)
-        
+        file_path: str,
+        file_name: str = "document.pdf",
+        **kwargs,
+    ) -> ProcessedPDF:
+        res = super().process_file(file_path, file_name, **kwargs)
         return ProcessedPDF(
-            chunks=chunks,
-            file_name=file_name,
-            total_pages=len(documents),
-            total_chunks=len(chunks)
+            chunks=res.chunks,
+            file_name=res.file_name,
+            total_pages=res.total_pages or res.total_sections,
+            total_chunks=res.total_chunks,
+            document_id=res.document_id,
+            document_type=res.document_type,
+            file_size=res.file_size,
+            total_sections=res.total_sections,
         )
-    
-    def process_uploaded_file(self, file_content: bytes, file_name: str) -> ProcessedPDF:
-        """
-        Process an uploaded file from bytes.
-        
-        Creates a temporary file, processes it, then cleans up.
-        
-        Args:
-            file_content: Raw file bytes
-            file_name: Original file name
-            
-        Returns:
-            ProcessedPDF with chunks and metadata
-        """
-        # Create temporary file
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_file:
-            tmp_file.write(file_content)
-            tmp_path = tmp_file.name
-        
-        try:
-            # Process the temporary file
-            result = self.process_file(tmp_path, file_name)
-            return result
-        finally:
-            # Clean up temporary file
-            if os.path.exists(tmp_path):
-                os.unlink(tmp_path)
+
+    def process_uploaded_file(  # type: ignore[override]
+        self,
+        file_content: bytes,
+        file_name: str,
+        **kwargs,
+    ) -> ProcessedPDF:
+        res = super().process_uploaded_file(file_content, file_name, **kwargs)
+        return ProcessedPDF(
+            chunks=res.chunks,
+            file_name=res.file_name,
+            total_pages=res.total_pages or res.total_sections,
+            total_chunks=res.total_chunks,
+            document_id=res.document_id,
+            document_type=res.document_type,
+            file_size=res.file_size,
+            total_sections=res.total_sections,
+        )

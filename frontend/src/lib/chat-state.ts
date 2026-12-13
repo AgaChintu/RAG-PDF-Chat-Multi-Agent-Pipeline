@@ -7,6 +7,7 @@
 
 import { createChatEntry } from "./chat-history.ts";
 import type {
+  AskQuestionRequest,
   ChatEntry,
   CompareResponse,
   IntelligentPipelineTrace,
@@ -15,6 +16,15 @@ import type {
   VisualGenerationMode,
   VisualResult,
 } from "../types/index.ts";
+
+export type CommandRequestOptions = Pick<
+  AskQuestionRequest,
+  | "command_id"
+  | "command_name"
+  | "command_payload"
+  | "command_variables"
+  | "conversation_history"
+>;
 
 export type ChatRequestStatus =
   | "idle"
@@ -33,6 +43,7 @@ export interface LastFailedRequest {
   visualMode?: VisualGenerationMode;
   includeSources?: boolean;
   pipeline?: RagPipelineId;
+  commandOpts?: CommandRequestOptions;
 }
 
 export interface ChatState {
@@ -41,6 +52,7 @@ export interface ChatState {
   error: string | null;
   streamingAnswer: string | null;
   pipelineStatus: string | null;
+  pipelineStage?: string | null;
   requestStatus: ChatRequestStatus;
   lastFailedRequest: LastFailedRequest | null;
 }
@@ -54,13 +66,18 @@ export const initialChatState: ChatState = {
   error: null,
   streamingAnswer: null,
   pipelineStatus: null,
+  pipelineStage: null,
   requestStatus: "idle",
   lastFailedRequest: null,
 };
 
 export function transitionToPending(
   prev: ChatState,
-  opts: { streamingAnswer: string | null; pipelineStatus: string | null },
+  opts: {
+    streamingAnswer: string | null;
+    pipelineStatus: string | null;
+    pipelineStage?: string | null;
+  },
 ): ChatState {
   return {
     ...prev,
@@ -68,6 +85,7 @@ export function transitionToPending(
     error: null,
     streamingAnswer: opts.streamingAnswer,
     pipelineStatus: opts.pipelineStatus,
+    pipelineStage: opts.pipelineStage ?? null,
     requestStatus: "pending",
     lastFailedRequest: null,
   };
@@ -81,6 +99,7 @@ export function transitionToStreaming(
     ...prev,
     streamingAnswer: accumulated,
     pipelineStatus: null,
+    pipelineStage: "generating",
     requestStatus: "streaming",
   };
 }
@@ -98,6 +117,7 @@ export function transitionToCompleted(
     fallbackUsed?: boolean;
     fallbackReason?: string | null;
     pipelineUsed?: RagPipelineId;
+    commandUsed?: string;
     intelligentTrace?: IntelligentPipelineTrace;
     visual?: VisualResult | null;
     comparison?: CompareResponse;
@@ -125,6 +145,7 @@ export function transitionToCompleted(
     fallbackUsed: opts.fallbackUsed,
     fallbackReason: opts.fallbackReason ?? undefined,
     pipelineUsed: opts.pipelineUsed,
+    commandUsed: opts.commandUsed,
     intelligentTrace: opts.intelligentTrace,
     visual: opts.visual ?? undefined,
     comparison: opts.comparison,
@@ -138,6 +159,7 @@ export function transitionToCompleted(
     error: null,
     streamingAnswer: null,
     pipelineStatus: null,
+    pipelineStage: null,
     requestStatus: "completed",
     lastFailedRequest: null,
   };
@@ -171,6 +193,7 @@ export function transitionToFailed(
         "Response generation was interrupted before completion. You can retry below.",
       streamingAnswer: null,
       pipelineStatus: null,
+      pipelineStage: null,
       requestStatus: "interrupted",
       lastFailedRequest: opts.fallbackReq,
     };
@@ -183,6 +206,7 @@ export function transitionToFailed(
     error: opts.message || EMPTY_RESPONSE_MSG,
     streamingAnswer: null,
     pipelineStatus: null,
+    pipelineStage: null,
     requestStatus: isEmptyErr ? "empty_response" : "failed",
     lastFailedRequest: opts.fallbackReq,
   };

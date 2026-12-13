@@ -16,9 +16,10 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      // Custom max-width for root layout
+      // Custom max-width for projector-friendly root layout
       maxWidth: {
         "9xl": "1600px",
+        "10xl": "1800px",
       },
       // Custom font family
       fontFamily: {

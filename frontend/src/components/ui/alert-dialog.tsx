@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 /** Shared sizing / focus for alert dialog actions */
 export const alertDialogButtonBase =
-  "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/80 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-6 text-lg font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50";
 
 const AlertDialog = AlertDialogPrimitive.Root;
 const AlertDialogTrigger = AlertDialogPrimitive.Trigger;
@@ -18,7 +18,7 @@ const AlertDialogOverlay = React.forwardRef<
   <AlertDialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm",
+      "fixed inset-0 z-[100] bg-black/40 backdrop-blur-xs",
       className,
     )}
     {...props}
@@ -35,7 +35,7 @@ const AlertDialogContent = React.forwardRef<
     <AlertDialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-[101] grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl border border-white/10 bg-slate-900/95 p-4 sm:p-6 text-white shadow-2xl shadow-black/40",
+        "fixed left-1/2 top-1/2 z-[101] grid w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 gap-5 rounded-2xl border border-[#D1D5DB] bg-white p-6 sm:p-8 text-[#111827] shadow-2xl",
         className,
       )}
       {...props}
@@ -76,7 +76,7 @@ const AlertDialogTitle = React.forwardRef<
   <AlertDialogPrimitive.Title
     ref={ref}
     className={cn(
-      "text-lg font-semibold leading-none tracking-tight",
+      "text-2xl font-bold leading-snug tracking-tight text-[#111827]",
       className,
     )}
     {...props}
@@ -90,7 +90,7 @@ const AlertDialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Description
     ref={ref}
-    className={cn("text-sm text-slate-300 leading-relaxed", className)}
+    className={cn("text-lg text-[#374151] leading-relaxed", className)}
     {...props}
   />
 ));
@@ -106,7 +106,7 @@ const AlertDialogAction = React.forwardRef<
     className={cn(
       buttonVariants(),
       alertDialogButtonBase,
-      "min-w-[6.5rem] shadow-lg shadow-purple-950/30",
+      "min-w-[7rem]",
       className,
     )}
     {...props}
@@ -122,8 +122,8 @@ const AlertDialogCancel = React.forwardRef<
     ref={ref}
     className={cn(
       alertDialogButtonBase,
-      "border border-white/20 bg-slate-800/90 text-white shadow-sm",
-      "hover:border-white/35 hover:bg-slate-700/95",
+      "border border-[#D1D5DB] bg-white text-[#111827] shadow-xs",
+      "hover:border-[#9CA3AF] hover:bg-gray-100",
       className,
     )}
     {...props}
