@@ -1,650 +1,1774 @@
-# RAG PDF Chat - Python, React, Tailwind CSS, FastAPI, SSE Streaming, Multi-Agent Pipeline, Text Chunking, Conversion History, Device-Local Data, Anonymous Sessions FullStack Project (Contextual Document Assistant)
+# RAG-PDF-Chat-Multi-Agent-Pipeline
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Vite](https://img.shields.io/badge/Vite-8.0.9-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
-[![React](https://img.shields.io/badge/React-18.3.1-blue?logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.4+-blue?logo=typescript)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-38B2AC?logo=tailwind-css)](https://tailwindcss.com/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.109+-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
-[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![LangChain](https://img.shields.io/badge/LangChain-RAG-1C3C3C)](https://www.langchain.com/)
-[![FAISS](https://img.shields.io/badge/FAISS-vector%20store-0055FF)](https://github.com/facebookresearch/faiss)
-[![launch with diploi badge](https://diploi.com/launch.svg)](https://diploi.com/launch/arnobt78/RAG-PDF-Chat-Multi-Agent-Pipeline--Python-React-FullStack)
+### An Intelligent Multi-Document Question Answering System Powered by Retrieval-Augmented Generation and Multi-Agent AI
 
-A production-style, educational full-stack RAG project that demonstrates how to turn PDF documents into searchable knowledge and chat with them using modern AI models. It is designed for learners and builders who want to understand document chunking, embeddings, vector search, SSE streaming responses, multi-provider model fallback, and practical deployment (Vercel + Coolify VPS) end to end.
+\<p align="center">   \<strong>Chat with Your Documents. Retrieve Relevant Context. Generate Reliable Answers.\</strong> \</p>
 
-- **Frontend Live Demo:** [https://pdf-chat-scrapper.vercel.app/](https://pdf-chat-scrapper.vercel.app/)
-- **Backend Live Demo:** [https://rag-pdf-backend.arnobmahmud.com/](https://rag-pdf-backend.arnobmahmud.com/)
-- **Security:** Private vulnerability reports — see [SECURITY.md](SECURITY.md) (`contact@arnobmahmud.com`)
-- **Author:** [Arnob Mahmud](https://www.arnobmahmud.com), [LinkedIn](https://www.linkedin.com/in/arnob-mahmud-05839655/), [GitHub](https://github.com/arnobt78), contact: [contact@arnobmahmud.com](mailto:contact@arnobmahmud.com)
-
-![Image 1](https://github.com/user-attachments/assets/d0c1ed31-8c98-4191-b388-8c0d0f55ebda)
-![Image 2](https://github.com/user-attachments/assets/3557b9f2-9e33-40dc-89ff-b616db68bd84)
-![Image 3](https://github.com/user-attachments/assets/0046ca91-1066-435a-89a7-ef442e8a914e)
-![Image 4](https://github.com/user-attachments/assets/eb5e9e49-9993-4c96-939b-a1d1703aa835)
-![Image 5](https://github.com/user-attachments/assets/84a8f448-8918-47d9-8917-3f4e539ea8d0)
-![Image 6](https://github.com/user-attachments/assets/e4ac4e75-c154-4cde-9c96-0640f4b9fcba)
-![Image 7](https://github.com/user-attachments/assets/f075f714-0ceb-47cc-bb1d-54c14602c345)
-![Image 8](https://github.com/user-attachments/assets/bf8f07a1-7185-4b4e-ba45-600ec58339f4)
-![Image 9](https://github.com/user-attachments/assets/bda5e587-f66f-4bb0-a429-95a8a1396912)
-![Image 10](https://github.com/user-attachments/assets/f1353646-bc0c-425e-a037-880c16190ecb)
+\<p align="center">   A full-stack AI-powered document intelligence platform that allows users to upload multiple PDF and Word documents, ask natural-language questions, retrieve relevant information, and generate context-aware answers using a sequential multi-agent RAG architecture. \</p>
 
 ---
 
-## Table of contents
+## Table of Contents
 
-- [Project overview](#project-overview)
-- [What you will learn](#what-you-will-learn)
-- [Keywords and glossary (beginner-friendly)](#keywords-and-glossary-beginner-friendly)
-- [Architecture walkthrough](#architecture-walkthrough)
-- [Tech stack and dependencies](#tech-stack-and-dependencies)
-- [Project structure and file walkthrough](#project-structure-and-file-walkthrough)
-- [Frontend routes and reusable pieces](#frontend-routes-and-reusable-pieces)
-- [Core features and how they work](#core-features-and-how-they-work)
-- [API reference](#api-reference)
-- [Environment variables (`.env`) explained](#environment-variables-env-explained)
-- [How to run locally](#how-to-run-locally)
-- [How to deploy (Vercel + Coolify VPS)](#how-to-deploy-vercel--coolify-vps)
-- [How to reuse this project in your own apps](#how-to-reuse-this-project-in-your-own-apps)
-- [Quality checks and scripts](#quality-checks-and-scripts)
-- [Troubleshooting notes](#troubleshooting-notes)
-- [Related documentation](#related-documentation)
-- [Security](#security)
-- [Contributing](#contributing)
-- [License](#license)
-
----
-
-## Project overview
-
-This app lets a user **upload a PDF** and **ask questions about it**. The backend:
-
-1. extracts text from the PDF
-2. splits text into **chunks**
-3. turns each chunk into an **embedding** (vector)
-4. stores vectors in **FAISS** (per anonymous browser session)
-5. for each question, **retrieves** the most relevant chunks
-6. sends question + context to an **LLM** (with provider failover)
-7. returns a grounded answer — optionally **streamed** over **SSE**
-
-It is intentionally a **Vite SPA + FastAPI** split (not Next.js), so you can learn CORS, env vars, reverse proxies, and separate frontend/backend deploys the way many real products do.
-
-Highlights for learners:
-
-- Anonymous session isolation (`X-Chat-Session-Id`) — no login required
-- Streaming (SSE) and non-streaming chat modes
-- Free-tier-first multi-provider model catalog (OpenRouter `:free`, Groq, Gemini, …)
-- Optional source snippets (“where did this answer come from?”)
-- Device-local chat history (IndexedDB) and preferences (localStorage)
-- Rate limiting + FAISS session cleanup for demo safety
-- Optional Sentry (browser SDK + backend tunnel)
+1. Project Overview
+2. Problem Statement
+3. Project Objectives
+4. Key Features
+5. System Architecture
+6. Multi-Agent Architecture
+7. RAG Pipeline – End-to-End Workflow
+8. Supported Document Formats
+9. Multi-Document Intelligence
+10. Intelligent Retrieval System
+11. LLM Provider Integration
+12. Chat Interface and Conversation Management
+13. Custom Slash Commands
+14. Authentication and Supabase Integration
+15. Chat Export – PDF and DOCX
+16. Visual Representation and Data Visualization
+17. Technology Stack
+18. Project Directory Structure
+19. Backend Architecture
+20. Frontend Architecture
+21. Database and Storage Architecture
+22. API Documentation
+23. Environment Variables
+24. Installation and Setup
+25. Running the Application
+26. Supabase Configuration
+27. Testing and Quality Assurance
+28. Security Considerations
+29. Performance and Optimization
+30. Current Limitations
+31. Future Enhancements
+32. Troubleshooting
+33. Contributing
+34. License
+35. Acknowledgements
 
 ---
 
-## What you will learn
+# 1. Project Overview
 
-- How **RAG** works end-to-end in a runnable app (not only slides).
-- How a **React + TypeScript + Vite** frontend talks to a **FastAPI** API.
-- How **chunking → embeddings → vector search → LLM** fits together.
-- How **SSE** streaming feels in the UI (and how to cancel mid-stream).
-- How to isolate users **without accounts** using a session header + on-disk indexes.
-- How to configure **`.env`** for local, Vercel, and Coolify.
-- How to keep a demo resilient with **provider failover** and rate limits.
+**RAG-PDF-Chat-Multi-Agent-Pipeline** is an AI-powered document intelligence platform designed to make information extraction and document-based question answering easier, faster, and more reliable.
+
+Traditional document reading requires users to manually search through lengthy PDFs, Word documents, reports, research papers, and other files to find specific information.
+
+This project addresses that problem by combining:
+
+- Retrieval-Augmented Generation (RAG)
+- Large Language Models (LLMs)
+- Multi-Agent AI Architecture
+- Semantic Search
+- Context Optimization
+- Document Processing
+- Real-Time Response Streaming
+
+Users can upload their documents and interact with them through a conversational interface.
+
+Instead of manually searching through hundreds of pages, users can simply ask questions such as:
+
+- What are the major findings of this report?
+- Summarize the important points from all uploaded documents.
+- Compare the information presented in two different documents.
+- What are the differences between the two reports?
+- Find specific dates, figures, names, and statistics.
+- Explain a particular concept using the uploaded documents.
+- Generate a structured analysis based on multiple sources.
+
+The system retrieves relevant information from the uploaded documents and uses an LLM to generate answers grounded in the retrieved context.
+
+Unlike a basic document chatbot, this project uses a sequential four-stage multi-agent workflow to improve retrieval, context preparation, answer generation, and response validation.
+
+**The primary goal is to build an intelligent, modular, extensible, and user-friendly document question-answering system.**
 
 ---
 
-## Keywords and glossary (beginner-friendly)
+# 2. Problem Statement
 
-| Term             | What it is                                                                 | Why it matters here                                    |
-| ---------------- | -------------------------------------------------------------------------- | ------------------------------------------------------ |
-| **RAG**          | Retrieval Augmented Generation: find relevant text first, then ask the LLM | Answers stay grounded in _your_ PDF                    |
-| **Embedding**    | Numbers that represent meaning of text                                     | Similar sentences land near each other in vector space |
-| **FAISS**        | Fast similarity search over vectors (Facebook AI)                          | Speedy “which chunks match this question?”             |
-| **Chunking**     | Split a long PDF into smaller pieces                                       | Models have context limits; retrieval needs units      |
-| **SSE**          | Server-Sent Events — one-way stream from server → browser                  | Token-by-token “typing” answers                        |
-| **Session ID**   | UUID stored in the browser, sent as `X-Chat-Session-Id`                    | Each visitor gets their own FAISS folder               |
-| **LRU eviction** | Drop least-recently-used sessions when the cap is hit                      | Keeps disk usage bounded on a demo VPS                 |
-| **CORS**         | Browser rule: which websites may call your API                             | Must list your Vercel origin on Coolify                |
-| **Failover**     | Try next provider/model when one fails                                     | Free tiers rate-limit and deprecate models often       |
-| **IndexedDB**    | Browser database for larger local data                                     | Chat history stays on the device (not on the server)   |
+Working with large collections of documents creates several challenges.
+
+### 2.1 Manual Information Retrieval
+
+Finding specific information in lengthy documents requires considerable time and effort.
+
+### 2.2 Multiple Document Analysis
+
+Users often need to compare information across several documents. Traditional document readers do not provide intelligent cross-document reasoning.
+
+### 2.3 Context Limitations
+
+Sending complete documents directly to an LLM is inefficient and may exceed the model's context window.
+
+### 2.4 Hallucination
+
+LLMs may generate incorrect information when they do not have sufficient context or when they rely entirely on their pretrained knowledge.
+
+### 2.5 Inconsistent Responses
+
+A basic RAG pipeline may retrieve irrelevant chunks, produce poorly structured context, or generate answers that are not sufficiently supported by the documents.
+
+### 2.6 Document Accessibility
+
+Users may have information distributed across PDF reports and Word documents. A useful document intelligence system should support both formats.
+
+### Our Solution
+
+This project addresses these challenges through a combination of document processing, vector-based semantic retrieval, multi-agent coordination, context optimization, and response validation.
 
 ---
 
-## Architecture walkthrough
+# 3. Project Objectives
 
-```text
-Browser (Vite React SPA)
-  ├─ localStorage: X-Chat-Session-Id (UUID)
-  ├─ localStorage: model / streaming / sources prefs
-  ├─ IndexedDB: chat transcripts keyed by PDF name
-  └─ HTTP → FastAPI (VITE_API_BASE_URL)
+The major objectives are:
 
-FastAPI (Coolify / local Uvicorn)
-  ├─ POST /upload  → PDF → chunks → embeddings → FAISS (per session)
-  ├─ POST /ask | /ask/stream → retrieve → multi-agent pipeline → LLM
-  ├─ GET /models, /health, /status, /pipeline-info, /runtime-summary
-  └─ POST /api/oversight → Sentry envelope tunnel (optional)
+1. Build an intelligent document-based question-answering system.
+2. Implement a Retrieval-Augmented Generation architecture.
+3. Develop a sequential four-agent processing pipeline.
+4. Support PDF and DOCX document formats.
+5. Allow users to upload multiple documents in one session.
+6. Retrieve relevant information using semantic similarity.
+7. Improve answer quality through context optimization.
+8. Reduce unsupported answers through validation.
+9. Support multiple LLM providers and models.
+10. Provide real-time streaming responses.
+11. Maintain conversational history.
+12. Enable cross-document analysis.
+13. Provide reusable custom slash commands.
+14. Implement account authentication and cloud-backed custom commands.
+15. Export conversations into PDF and Word documents.
+16. Provide a clean, accessible, projector-friendly interface.
+
+---
+
+# 4. Key Features
+
+## 4.1 Intelligent RAG-Based Question Answering
+
+Ask natural-language questions about uploaded documents.
+
+The system retrieves relevant document chunks and supplies them to an LLM for context-aware answer generation.
+
+## 4.2 Four-Stage Multi-Agent Pipeline
+
+A sequential architecture consisting of:
+
+- Retriever Agent
+- Context Optimizer Agent
+- Answer Generator Agent
+- Validator Agent
+
+Each stage performs a specialized task.
+
+## 4.3 Multi-Document Upload
+
+Upload multiple documents together and retrieve information across the uploaded collection.
+
+## 4.4 PDF and Word Support
+
+Supported document formats:
+
+- PDF (`.pdf`)
+- Microsoft Word (`.docx`)
+
+The document-processing layer handles text extraction and preparation for retrieval.
+
+## 4.5 Semantic Search
+
+Uses embeddings and vector similarity to identify relevant document chunks instead of relying only on exact keyword matching.
+
+## 4.6 Multiple LLM Providers
+
+The application supports configurable model providers, including:
+
+- OpenRouter
+- Groq
+- Google Gemini
+- Hugging Face
+- OpenAI (optional)
+
+Model availability and access depend on provider configuration and API credentials.
+
+## 4.7 Real-Time Streaming
+
+Uses Server-Sent Events (SSE) to stream responses progressively to the frontend.
+
+## 4.8 Conversation History
+
+Maintains local browser-based chat history using IndexedDB.
+
+## 4.9 Custom Slash Commands
+
+Create, edit, manage, and reuse predefined AI instructions through slash commands.
+
+## 4.10 User Authentication
+
+Supabase Auth integration provides an account-based authentication foundation.
+
+## 4.11 PDF and DOCX Export
+
+Export conversations into downloadable PDF or Word documents.
+
+## 4.12 Response Comparison
+
+Compare responses generated through supported models or configurations.
+
+## 4.13 Visual Representations
+
+Display generated visual representations and structured information where supported by the pipeline.
+
+## 4.14 API Monitoring
+
+Provides application status and API-related monitoring information.
+
+## 4.15 Projector-Friendly Interface
+
+The frontend uses a high-contrast light theme with:
+
+- White backgrounds
+- Dark text
+- Larger typography
+- Clear borders
+- Improved spacing
+- Readable chat messages
+- Accessible controls
+
+---
+
+# 5. System Architecture
+
+The project follows a modular full-stack architecture.
+
+### High-Level Architecture
+
+```mermaid
+flowchart TD
+    A[User] --> B[React Frontend]
+    B --> C[FastAPI Backend]
+
+    C --> D[Document Upload]
+    D --> E[PDF / DOCX Processing]
+    E --> F[Text Extraction]
+    F --> G[Text Chunking]
+    G --> H[Embedding Generation]
+    H --> I[FAISS Vector Store]
+
+    J[User Question] --> K[Retriever Agent]
+    I --> K
+
+    K --> L[Context Optimizer Agent]
+    L --> M[Answer Generator Agent]
+    M --> N[LLM Provider]
+    N --> O[Validator Agent]
+    O --> P[Final Answer]
+
+    P --> Q[SSE Streaming]
+    Q --> B
+
+    R[Supabase Auth] --> B
+    S[Supabase PostgreSQL] --> T[Custom Commands]
+    T --> B
+
+    B --> U[IndexedDB Chat History]
+    B --> V[PDF / DOCX Export]
 ```
 
-**Teaching tip:** Open the browser Network tab while you chat. You should see `/upload`, then `/ask` or `/ask/stream`, always with header `X-Chat-Session-Id`.
+### Architecture Components
 
-Default chat model (code + `.env.example`): `openai/gpt-oss-20b:free` (OpenRouter free tier). Catalogs live in `backend/app/config.py` and the frontend fallback list `frontend/src/types/index.ts` (`AI_MODELS`).
-
----
-
-## Tech stack and dependencies
-
-### Frontend (high level)
-
-| Library              | Role for learners                                                |
-| -------------------- | ---------------------------------------------------------------- |
-| **Vite**             | Fast dev server + production bundler for the SPA                 |
-| **React 18**         | UI components and hooks                                          |
-| **TypeScript**       | Typed props, API payloads, model IDs                             |
-| **React Router**     | `/`, `/chat`, `/about`, `/api-status`                            |
-| **Tailwind CSS**     | Utility-first styling                                            |
-| **Framer Motion**    | Landing / section motion (chat streaming uses CSS for stability) |
-| **Radix UI**         | Accessible dialogs, menus, tooltips                              |
-| **Sonner**           | Toast notifications                                              |
-| **Sentry React SDK** | Optional errors/replay — only if `VITE_SENTRY_DSN` is set        |
-
-### Backend (high level)
-
-| Library                          | Role for learners                                 |
-| -------------------------------- | ------------------------------------------------- |
-| **FastAPI**                      | Typed HTTP API + automatic OpenAPI at `/docs`     |
-| **Uvicorn**                      | ASGI server                                       |
-| **Pydantic / pydantic-settings** | Request schemas + env-driven config               |
-| **LangChain**                    | PDF load, split, LLM glue                         |
-| **FAISS**                        | Vector index on disk per session                  |
-| **sentence-transformers**        | Local embedding fallback if cloud embeddings fail |
-| **sse-starlette**                | SSE streaming responses                           |
-| **httpx / tenacity**             | HTTP clients and retries                          |
-
-### Why this stack is useful for learning
-
-- Clear **UI vs AI** boundary (easy to swap either side).
-- Real ops topics: CORS, env vars, Docker, healthchecks.
-- Free-tier **failover** teaches resilience, not only happy-path demos.
+| Component           | Responsibility                            |
+| ------------------- | ----------------------------------------- |
+| React Frontend      | User interaction and presentation         |
+| FastAPI Backend     | API handling and orchestration            |
+| Document Processor  | PDF and DOCX processing                   |
+| Embedding Model     | Converts text into vector representations |
+| FAISS               | Vector similarity search                  |
+| Retriever Agent     | Retrieves relevant document chunks        |
+| Context Optimizer   | Refines retrieved context                 |
+| Answer Generator    | Generates context-aware answers           |
+| Validator Agent     | Checks generated responses                |
+| LLM Providers       | Language generation                       |
+| Supabase Auth       | User authentication                       |
+| Supabase PostgreSQL | Custom command persistence                |
+| IndexedDB           | Local conversation storage                |
+| Export Engine       | PDF and DOCX generation                   |
 
 ---
 
-## Project structure and file walkthrough
+# 6. Multi-Agent Architecture
+
+One of the most important aspects of this project is its four-stage sequential agent pipeline.
+
+Instead of asking one LLM to perform every operation, the system separates the workflow into specialized stages.
+
+## Agent 1: Retriever Agent
+
+**Primary responsibility:** Retrieve relevant information from the uploaded documents.
+
+### Workflow
+
+1. Receives the user's question.
+2. Processes the query.
+3. Searches the vector database.
+4. Identifies semantically relevant document chunks.
+5. Collects relevant context and source information.
+6. Passes retrieved information to the next agent.
+
+### Why is it important?
+
+The quality of a RAG response depends heavily on the quality of retrieved information.
+
+If irrelevant information is retrieved, the generated answer may also become inaccurate.
+
+The Retriever Agent focuses on finding useful document context before answer generation.
+
+## Agent 2: Context Optimizer Agent
+
+**Primary responsibility:** Improve the quality and relevance of retrieved context.
+
+### Workflow
+
+1. Receives retrieved document chunks.
+2. Examines the relevance of the retrieved information.
+3. Organizes useful context.
+4. Removes unnecessary information where supported.
+5. Prepares a more focused context for answer generation.
+
+### Why is it important?
+
+Retrieval may return multiple chunks containing overlapping or partially relevant information.
+
+The Context Optimizer helps prepare a more useful context for the generation stage.
+
+## Agent 3: Answer Generator Agent
+
+**Primary responsibility:** Generate the final response using retrieved context.
+
+### Workflow
+
+1. Receives the user question.
+2. Receives optimized document context.
+3. Constructs the generation input.
+4. Sends the request to the configured LLM provider.
+5. Generates a natural-language answer.
+
+### Expected behaviour
+
+- Answer using relevant document information.
+- Maintain the context of the question.
+- Present information in a readable format.
+- Avoid unsupported claims.
+- Indicate when sufficient information is unavailable.
+
+## Agent 4: Validator Agent
+
+**Primary responsibility:** Validate the generated response before returning it.
+
+### Workflow
+
+1. Receives the generated answer.
+2. Examines the answer against the available context.
+3. Identifies unsupported or potentially inaccurate claims.
+4. Applies the configured validation logic.
+5. Returns the validated response or an appropriate correction.
+
+### Why is it important?
+
+A generated answer should not automatically be considered correct simply because an LLM produced it.
+
+The Validator Agent adds a separate verification stage to the workflow.
+
+**Important:** Validation reduces the risk of unsupported answers but does not guarantee complete factual accuracy.
+
+---
+
+# 7. RAG Pipeline – End-to-End Workflow
+
+The application follows a document ingestion and question-answering workflow.
+
+## Phase 1: Document Ingestion
+
+```mermaid
+flowchart TD
+    A[Upload Documents] --> B{Document Type}
+    B -->|PDF| C[PDF Processor]
+    B -->|DOCX| D[DOCX Processor]
+    C --> E[Extract Text]
+    D --> E
+    E --> F[Text Cleaning]
+    F --> G[Text Chunking]
+    G --> H[Generate Embeddings]
+    H --> I[Store Vectors in FAISS]
+    I --> J[Documents Ready]
+```
+
+### Step 1: Document Upload
+
+The user uploads one or more supported documents.
+
+### Step 2: Document Processing
+
+The backend identifies the supported document format and uses the appropriate document-processing component.
+
+### Step 3: Text Extraction
+
+Text is extracted from the uploaded documents.
+
+### Step 4: Text Cleaning
+
+The extracted content is prepared for downstream processing.
+
+### Step 5: Text Chunking
+
+Large documents are divided into smaller text segments.
+
+The chunking configuration uses:
+
+- `CHUNK_SIZE`
+- `CHUNK_OVERLAP`
+
+Chunk size determines the approximate amount of text contained in a chunk.
+
+Chunk overlap preserves contextual continuity between neighbouring chunks.
+
+### Step 6: Embedding Generation
+
+The text chunks are converted into vector representations using an embedding model.
+
+### Step 7: Vector Storage
+
+The generated vectors are stored in FAISS for similarity-based retrieval.
+
+---
+
+## Phase 2: Question Answering
+
+```mermaid
+flowchart TD
+    A[User Question] --> B[Query Processing]
+    B --> C[Retriever Agent]
+    C --> D[FAISS Similarity Search]
+    D --> E[Relevant Chunks]
+    E --> F[Context Optimizer]
+    F --> G[Answer Generator]
+    G --> H[Configured LLM]
+    H --> I[Validator Agent]
+    I --> J[Final Response]
+    J --> K[SSE Streaming]
+    K --> L[Frontend]
+```
+
+The user submits a question.
+
+The system retrieves relevant document chunks, optimizes the context, generates an answer using the selected LLM, validates the response, and streams the result to the frontend.
+
+---
+
+# 8. Supported Document Formats
+
+The application supports the following document types:
+
+| Format         | Extension | Support         |
+| -------------- | --------- | --------------- |
+| PDF            | `.pdf`    | Supported       |
+| Microsoft Word | `.docx`   | Supported       |
+| DOC            | `.doc`    | Not established |
+| TXT            | `.txt`    | Not established |
+| Excel          | `.xlsx`   | Not established |
+
+### PDF Processing
+
+PDF documents are processed through the PDF processing layer.
+
+The system extracts available textual content and prepares it for chunking and embedding generation.
+
+### Word Document Processing
+
+DOCX documents are handled through the document-processing layer.
+
+The extracted text follows the same downstream RAG ingestion workflow.
+
+### Multi-Document Processing
+
+Users can upload multiple supported documents within a session.
+
+The application processes the supported documents and makes their extracted content available for retrieval.
+
+This enables questions that require information from multiple uploaded sources.
+
+---
+
+# 9. Multi-Document Intelligence
+
+Multi-document retrieval is an important capability of the application.
+
+Instead of restricting the user to one document, the system allows information to be retrieved from a collection of uploaded documents.
+
+### Example
+
+Suppose a user uploads:
+
+1. Annual Financial Report.pdf
+2. Employee Salary Report.docx
+3. Company Performance Report.pdf
+
+The user can ask:
+
+- Compare employee salary growth with company performance.
+- Identify the financial trends across the reports.
+- Summarize the common findings.
+- Find information that appears in multiple documents.
+- Compare the figures mentioned in different documents.
+
+### Benefits
+
+- Cross-document information retrieval.
+- Reduced manual searching.
+- More efficient document analysis.
+- Better access to information distributed across files.
+
+The reliability of cross-document answers depends on document extraction quality, retrieval relevance, and the available context.
+
+---
+
+# 10. Intelligent Retrieval System
+
+The retrieval layer is responsible for finding useful document information.
+
+### Embedding-Based Retrieval
+
+An embedding model converts text into numerical vectors.
+
+These vectors represent semantic information and allow the system to identify related text even when the wording is different.
+
+For example:
+
+Question:
+
+"What is the company's yearly revenue?"
+
+Relevant document text:
+
+"The organization generated annual income of ₹50 crore."
+
+A semantic retrieval system can identify the relationship between these expressions.
+
+### FAISS Vector Database
+
+FAISS is used for vector similarity search.
+
+Its primary responsibilities include:
+
+- Vector indexing.
+- Similarity-based retrieval.
+- Efficient searching through document embeddings.
+- Supporting the document retrieval stage.
+
+### Chunking Strategy
+
+The project uses configurable chunk size and overlap.
+
+A suitable chunking strategy helps preserve context while keeping retrieval units manageable.
+
+### Retrieval Quality
+
+Retrieval quality depends on:
+
+- Document extraction.
+- Chunk size.
+- Chunk overlap.
+- Embedding model.
+- Similarity search configuration.
+- Query formulation.
+- Available document context.
+
+---
+
+# 11. LLM Provider Integration
+
+The application supports multiple configurable language model providers.
+
+This provides flexibility when selecting an LLM based on availability, performance, cost, and application requirements.
+
+### Supported Providers
+
+| Provider      | Purpose                                    |
+| ------------- | ------------------------------------------ |
+| OpenRouter    | Access to supported hosted language models |
+| Groq          | Fast LLM inference                         |
+| Google Gemini | Gemini model integration                   |
+| Hugging Face  | Supported hosted model integration         |
+| OpenAI        | Optional OpenAI integration                |
+
+### Default Model
+
+The previously configured OpenRouter default is:
+
+`openai/gpt-oss-20b:free`
+
+Actual model availability depends on the provider.
+
+### Provider Configuration
+
+The user can configure the relevant provider credentials through backend environment variables.
+
+The application should never expose private provider API keys in frontend source code.
+
+### Embedding Models
+
+Sentence Transformers is used as an embedding-related component, with a configured fallback mechanism.
+
+**Note:** Embedding models and generation models perform different tasks.
+
+- Embedding models convert text into vectors.
+- Generation models generate natural-language responses.
+
+---
+
+# 12. Chat Interface and Conversation Management
+
+The frontend provides a conversational interface for interacting with uploaded documents.
+
+### Major capabilities
+
+- Natural-language question input.
+- Streaming AI responses.
+- Document-based question answering.
+- Conversation history.
+- Message formatting.
+- Source and citation presentation where available.
+- Comparison mode.
+- Pipeline information.
+- Generated visual representations.
+- Upload controls.
+- Model and provider selection.
+
+### IndexedDB Chat History
+
+Chat history is currently maintained locally through IndexedDB.
+
+This means:
+
+- Conversations persist across normal browser restarts.
+- Data remains associated with the browser profile.
+- Clearing site data may delete conversations.
+- Conversations do not automatically synchronize across devices.
+
+### Local Preferences
+
+The frontend uses browser storage for local preferences and session-related information.
+
+### Important Storage Distinction
+
+Local browser history and cloud-backed user data are separate storage mechanisms.
+
+The current Supabase integration should not be interpreted as automatic cloud synchronization of all historical conversations.
+
+---
+
+# 13. Custom Slash Commands
+
+The application includes a reusable custom slash-command system.
+
+Slash commands allow users to execute predefined instructions without repeatedly typing long prompts.
+
+### Example Commands
+
+| Slash Command | Example Purpose               |
+| ------------- | ----------------------------- |
+| `/summarize`  | Summarize document content    |
+| `/explain`    | Explain a concept             |
+| `/compare`    | Compare retrieved information |
+| `/analyze`    | Perform structured analysis   |
+| `/extract`    | Extract relevant information  |
+
+The actual available commands depend on the configured command definitions.
+
+### Main Capabilities
+
+- Create new commands.
+- Edit existing commands.
+- Remove commands.
+- Reuse saved commands.
+- Display command suggestions.
+- Autocomplete slash commands.
+- Preview command instructions.
+- Import and export command definitions.
+- Support command variables where configured.
+
+### Why Slash Commands?
+
+Consider a user who frequently needs detailed summaries.
+
+Instead of typing the same instruction every time, the user can define a reusable command and execute it whenever required.
+
+This improves productivity and provides consistent prompt structures.
+
+### Command Architecture
+
+The backend contains a dedicated command module.
+
+The frontend contains dedicated command components, command parsing, autocomplete, and command-management functionality.
+
+---
+
+# 14. Authentication and Supabase Integration
+
+The project includes a Supabase integration foundation.
+
+Supabase provides managed authentication and PostgreSQL-based cloud persistence.
+
+### Supabase Auth
+
+Authentication provides the foundation for user accounts and account-based functionality.
+
+Expected user-facing capabilities include:
+
+- Account creation.
+- Sign-in.
+- Authenticated sessions.
+- User-specific functionality.
+
+Actual account availability depends on successful Supabase project configuration and authentication verification.
+
+### Supabase PostgreSQL
+
+PostgreSQL is used for cloud-backed custom-command persistence.
+
+The project includes a migration:
+
+`supabase/migrations/001_create_custom_commands.sql`
+
+### Environment Variables
+
+The backend configuration includes:
+
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` (optional)
+
+### Important Security Rule
+
+The service-role key is highly privileged.
+
+It must remain on the backend and must never be exposed through frontend environment variables or committed to GitHub.
+
+### Storage Architecture
+
+| Data                  | Storage                                               |
+| --------------------- | ----------------------------------------------------- |
+| Chat history          | Browser IndexedDB                                     |
+| Theme/preferences     | Browser localStorage                                  |
+| Document embeddings   | FAISS                                                 |
+| Custom slash commands | Supabase PostgreSQL                                   |
+| User authentication   | Supabase Auth                                         |
+| Uploaded files        | Depends on configured document-storage implementation |
+
+### Important Note
+
+Existing IndexedDB conversations are not automatically migrated to Supabase.
+
+Cloud synchronization of chat history requires a separate implementation.
+
+---
+
+# 15. Chat Export – PDF and DOCX
+
+The application includes a conversation-export feature.
+
+Users can export conversations into two document formats.
+
+### Supported Export Formats
+
+1. PDF
+2. Microsoft Word (`.docx`)
+
+### Export Capabilities
+
+The export functionality is designed to preserve:
+
+- User questions.
+- Assistant answers.
+- Conversation structure.
+- Readable formatting.
+- Supported Markdown formatting.
+- Available images where resolvable.
+
+### Export Workflow
+
+```mermaid
+flowchart TD
+    A[Open Chat Export] --> B[Select Conversations]
+    B --> C[Choose Export Format]
+    C --> D{Format}
+    D -->|PDF| E[PDF Exporter]
+    D -->|DOCX| F[DOCX Exporter]
+    E --> G[Resolve Images]
+    F --> G
+    G --> H[Format Content]
+    H --> I[Generate Document]
+    I --> J[Download]
+```
+
+### Why Both Formats?
+
+PDF is useful for sharing and preserving a fixed document layout.
+
+DOCX is useful when users want to edit the exported conversation in Microsoft Word.
+
+### Export Architecture
+
+The backend contains dedicated export modules for:
+
+- PDF generation.
+- DOCX generation.
+- Markdown parsing.
+- Image resolution.
+- Export schemas.
+
+---
+
+# 16. Visual Representation and Data Visualization
+
+The application also includes a visual-representation component.
+
+Where supported by the response-generation pipeline, the application can present generated visual information alongside textual answers.
+
+This makes complex information easier to understand.
+
+### Possible Use Cases
+
+- Understanding numerical information.
+- Reviewing trends.
+- Interpreting structured information.
+- Presenting generated visual content.
+
+Generated image assets are managed through the project's generated-image storage mechanism.
+
+The availability of a particular visualization depends on the question, model output, and supported rendering workflow.
+
+---
+
+# 17. Technology Stack
+
+## Frontend
+
+| Technology         | Purpose                           |
+| ------------------ | --------------------------------- |
+| React              | Component-based UI                |
+| TypeScript         | Type safety                       |
+| Vite               | Development server and build tool |
+| Tailwind CSS       | Styling                           |
+| CSS                | Custom design system              |
+| IndexedDB          | Local chat persistence            |
+| localStorage       | Local preferences                 |
+| Server-Sent Events | Streaming responses               |
+
+## Backend
+
+| Technology                | Purpose                                       |
+| ------------------------- | --------------------------------------------- |
+| Python                    | Backend programming                           |
+| FastAPI                   | REST API framework                            |
+| Uvicorn                   | ASGI server                                   |
+| FAISS                     | Vector similarity search                      |
+| Sentence Transformers     | Embeddings                                    |
+| PDF processing libraries  | PDF text extraction                           |
+| DOCX processing libraries | Word document extraction                      |
+| Supabase                  | Authentication and cloud database integration |
+| Pydantic                  | Data validation                               |
+
+## AI and Machine Learning
+
+| Technology           | Purpose                              |
+| -------------------- | ------------------------------------ |
+| RAG                  | Grounded document question answering |
+| LLMs                 | Natural-language generation          |
+| Embeddings           | Semantic representation              |
+| Vector Search        | Relevant context retrieval           |
+| Multi-Agent Pipeline | Sequential task orchestration        |
+
+## Cloud and Development
+
+| Technology       | Purpose                             |
+| ---------------- | ----------------------------------- |
+| Git              | Version control                     |
+| GitHub           | Source code hosting                 |
+| Supabase         | Cloud authentication and PostgreSQL |
+| Vercel           | Frontend deployment option          |
+| Docker / Coolify | Backend deployment option           |
+
+---
+
+# 18. Project Directory Structure
+
+The following structure represents the major modules of the project. Some supporting files and configuration files are omitted for readability.
 
 ```text
-rag-pdf-chat/
-├── README.md
-├── SECURITY.md                      # private vulnerability reporting
-├── AGENTS.md / CLAUDE.md            # agent / contributor workflow hints
-├── .agile-v/                        # project memory / requirements trail
-├── docs/                            # deploy + model-selection guides
-├── package.json                     # root: npm run check / build
-├── scripts/check-backend.sh
+RAG-PDF-Chat-Multi-Agent-Pipeline/
+│
+├── backend/
+│   │
+│   ├── app/
+│   │   ├── agents/
+│   │   │   ├── assembler.py
+│   │   │   ├── extractor.py
+│   │   │   ├── optimizer.py
+│   │   │   ├── pipeline.py
+│   │   │   └── synthesizer.py
+│   │   │
+│   │   ├── commands/
+│   │   │   ├── defaults.py
+│   │   │   ├── schemas.py
+│   │   │   ├── service.py
+│   │   │   ├── store.py
+│   │   │   └── supabase_client.py
+│   │   │
+│   │   ├── export/
+│   │   │   ├── docx_exporter.py
+│   │   │   ├── image_resolver.py
+│   │   │   ├── markdown_parser.py
+│   │   │   ├── pdf_exporter.py
+│   │   │   └── schemas.py
+│   │   │
+│   │   ├── intelligent_rag/
+│   │   │   ├── answer_generator.py
+│   │   │   ├── document_profile.py
+│   │   │   ├── orchestrator.py
+│   │   │   ├── retriever.py
+│   │   │   └── schemas.py
+│   │   │
+│   │   ├── models/
+│   │   │   ├── __init__.py
+│   │   │   └── schemas.py
+│   │   │
+│   │   ├── routes/
+│   │   │   ├── auth.py
+│   │   │   ├── chat.py
+│   │   │   ├── commands.py
+│   │   │   ├── export.py
+│   │   │   └── upload.py
+│   │   │
+│   │   ├── services/
+│   │   │   ├── document_processor.py
+│   │   │   ├── ip_rate_limit.py
+│   │   │   ├── llm_service.py
+│   │   │   ├── pdf_processor.py
+│   │   │   └── vector_store.py
+│   │   │
+│   │   ├── main.py
+│   │   └── config.py
+│   │
+│   ├── tests/
+│   │
+│   ├── generated_images/
+│   ├── requirements.txt
+│   └── .env.example
+│
 ├── frontend/
-│   ├── .env.example
+│   │
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── chat/
+│   │   │   ├── commands/
+│   │   │   ├── layout/
+│   │   │   ├── sections/
+│   │   │   └── ui/
+│   │   │
+│   │   ├── hooks/
+│   │   ├── lib/
+│   │   ├── pages/
+│   │   ├── styles/
+│   │   ├── types/
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   │
+│   ├── tests/
+│   ├── index.html
 │   ├── package.json
-│   ├── vite.config.ts
-│   ├── vercel.json
-│   └── src/
-│       ├── main.tsx                 # Sentry init (env DSN), React root
-│       ├── App.tsx                  # routes, providers, ErrorBoundary
-│       ├── pages/                   # home, chat, about, api-status
-│       ├── components/
-│       │   ├── chat/                # ChatContainer, upload, model selector…
-│       │   ├── layout/              # header, footer, page shell
-│       │   ├── sections/            # landing marketing sections
-│       │   └── ui/                  # button, glass-card, dialogs…
-│       ├── hooks/                   # useChat, usePDFUpload, useHealth…
-│       ├── context/                 # ChatProvider (parallel path; /chat uses hooks)
-│       ├── lib/                     # api.ts, storage, sentry, env
-│       └── types/                   # ChatEntry, AI_MODELS, API types
-└── backend/
-    ├── .env.example
-    ├── Dockerfile
-    ├── requirements.txt
-    ├── requirements-dev.txt
-    ├── tests/test_chat_stream_sse.py
-    └── app/
-        ├── main.py                  # CORS, lifespan, routers
-        ├── config.py                # AI_PROVIDERS + Settings
-        ├── routes/                  # health, upload, chat, tunnel, runtime
-        ├── services/                # FAISS, LLM, rate limit, cleanup
-        ├── agents/                  # multi-step RAG pipeline
-        └── models/schemas.py        # Pydantic request/response models
+│   └── vite.config.ts
+│
+├── supabase/
+│   └── migrations/
+│       └── 001_create_custom_commands.sql
+│
+├── README.md
+└── .gitignore
 ```
 
-Agent-oriented map (shorter): [`docs/PROJECT_WALKTHROUGH.md`](docs/PROJECT_WALKTHROUGH.md).
+---
+
+# 19. Backend Architecture
+
+The backend is developed using Python and FastAPI.
+
+It is organized into independent modules to improve maintainability and separation of responsibilities.
+
+### 19.1 Agents
+
+Contains the components responsible for the multi-agent processing workflow.
+
+### 19.2 Intelligent RAG
+
+Contains retrieval, orchestration, document profiling, and answer-generation components.
+
+### 19.3 Commands
+
+Handles custom slash-command definitions, schemas, persistence, and Supabase integration.
+
+### 19.4 Export
+
+Contains document-export functionality.
+
+Responsibilities include:
+
+- PDF generation.
+- DOCX generation.
+- Markdown formatting.
+- Image resolution.
+
+### 19.5 Routes
+
+Contains API route modules for application functionality.
+
+### 19.6 Services
+
+Contains reusable application services such as:
+
+- LLM communication.
+- Document processing.
+- PDF processing.
+- Vector storage.
+- Request rate limiting.
+
+### 19.7 Models
+
+Contains data schemas and application models.
 
 ---
 
-## Frontend routes and reusable pieces
+# 20. Frontend Architecture
 
-| Route         | Page       | What you see                               |
-| ------------- | ---------- | ------------------------------------------ |
-| `/`           | Home       | Hero, features, pipeline, models, CTA      |
-| `/chat`       | Chat       | Upload PDF, ask questions, stream answers  |
-| `/about`      | About      | Project story / credits                    |
-| `/api-status` | API status | Live health / runtime summary from backend |
+The frontend uses React and TypeScript with Vite.
 
-### Important components (how to reuse)
+The application follows a component-based architecture.
 
-| Piece                       | Path                                 | Reuse idea                                                         |
-| --------------------------- | ------------------------------------ | ------------------------------------------------------------------ |
-| `ChatContainer`             | `components/chat/chat-container.tsx` | Orchestrates upload + chat + prefs — copy as a “chat screen” shell |
-| `ChatMessage` / `ChatInput` | `components/chat/`                   | Message bubbles + composer for any assistant UI                    |
-| `PDFUpload`                 | `components/chat/pdf-upload.tsx`     | Drag/drop file UX                                                  |
-| `ModelSelector`             | `components/chat/model-selector.tsx` | Fetches `GET /models`, falls back to `AI_MODELS`                   |
-| UI primitives               | `components/ui/`                     | Buttons, glass cards, dialogs — design-system starters             |
-| `api.ts`                    | `lib/api.ts`                         | Central `fetch` + `streamQuestion` + session header                |
-| `storage.ts`                | `lib/storage.ts`                     | localStorage prefs + IndexedDB sessions                            |
+### Components
 
-**State model note:** this project does **not** use React Query or Redis. Live UI updates via React state; persistence is device-local. `/chat` uses `useChat` / `usePDFUpload` hooks.
+Reusable interface elements are organized into:
 
----
+- Chat components.
+- Command-management components.
+- Layout components.
+- Landing-page sections.
+- Shared UI components.
 
-## Core features and how they work
+### Hooks
 
-### 1) PDF upload and indexing
+Custom React hooks manage application behaviour and reusable state logic.
 
-User uploads a PDF → `POST /upload` → backend extracts text, chunks (`CHUNK_SIZE` / `CHUNK_OVERLAP`), embeds, writes FAISS under `faiss_index/sessions/<session-id>/`.
+### Libraries
 
----
+Contains reusable utilities for:
 
-### 2) Chat: streaming or JSON
+- API communication.
+- Chat state.
+- Authentication sessions.
+- Command parsing.
+- Guest command handling.
+- Streaming response parsing.
 
-- **Streaming on** → `POST /ask/stream` (SSE events: status / token / done / error).
-- **Streaming off** → `POST /ask` (single JSON answer).
-- Stop mid-stream aborts the fetch; a generation counter ignores stale callbacks.
+### Pages
 
----
+Contains application-level pages such as:
 
-### 3) Source snippets
+- Home page.
+- Chat interface.
+- About page.
+- API status page.
 
-Toggle “include sources” → backend may return page/snippet metadata so learners can see grounding context.
+### Styling
 
----
+The frontend uses Tailwind CSS and custom CSS.
 
-### 4) Multi-model + failover
-
-Frontend sends a preferred `model` id. Backend walks configured providers (`PROVIDER_PRIORITY` in `config.py`) and models until one succeeds (rate limits, outages, deprecations).
-
-Free-tier guidance: [`docs/LLM_MODEL_SELECTION.md`](docs/LLM_MODEL_SELECTION.md).
+The current interface follows a projector-friendly light design system with high-contrast typography.
 
 ---
 
-### 5) Anonymous sessions + local history
+# 21. Database and Storage Architecture
 
-- Browser UUID → header `X-Chat-Session-Id`.
-- Vector indexes isolated per session on the server.
-- Chat transcripts saved in **IndexedDB** (device-local — clearing site data resets history).
+The project uses a combination of local storage, vector storage, and cloud-backed services.
+
+### IndexedDB
+
+Used for local chat-history persistence.
+
+### localStorage
+
+Used for browser preferences and session-related local information.
+
+### FAISS
+
+Used for document embedding storage and vector similarity retrieval.
+
+### Supabase PostgreSQL
+
+Used for cloud-backed custom-command persistence.
+
+### Supabase Auth
+
+Provides the authentication foundation.
+
+### Important Architectural Distinction
+
+Not all project data is stored in one database.
+
+Each storage component serves a different purpose.
+
+The current architecture should not be described as a fully cloud-synchronized application because chat history remains local unless a separate cloud-sync implementation is added.
 
 ---
 
-### 6) Rate limits + cleanup
+# 22. API Documentation
 
-- Per-IP rolling windows for upload / ask (env-tunable).
-- On startup, prune FAISS session dirs older than `FAISS_SESSION_MAX_AGE_DAYS`.
+The backend exposes HTTP API endpoints through FastAPI.
+
+The application includes the following previously established API paths:
+
+| Endpoint           | Purpose                         |
+| ------------------ | ------------------------------- |
+| `/`                | Root/application information    |
+| `/health`          | Health check                    |
+| `/models`          | Model information               |
+| `/pipeline-info`   | Pipeline information            |
+| `/status`          | Application status              |
+| `/runtime-summary` | Runtime information             |
+| `/upload`          | Document upload                 |
+| `/ask`             | Question answering              |
+| `/ask/stream`      | Streaming question answering    |
+| `/api/oversight`   | Oversight-related functionality |
+
+Additional route modules are present for authentication, commands, and exports.
+
+Their exact HTTP paths and request schemas should be checked in the current FastAPI route definitions before publishing endpoint-level integration examples.
+
+### Interactive API Documentation
+
+When the backend is running, FastAPI's interactive documentation can be accessed at:
+
+`http://localhost:8000/docs`
+
+Alternative documentation:
+
+`http://localhost:8000/redoc`
 
 ---
 
-### 7) Observability (optional)
+# 23. Environment Variables
 
-- Frontend Sentry only if `VITE_SENTRY_DSN` is set (never hardcode a DSN in source).
-- Localhost / `development` events are dropped in client code.
-- Envelopes can tunnel via `POST /api/oversight` to reduce ad-block drops.
+The backend uses environment variables for application configuration and provider credentials.
+
+Create a local environment file:
+
+`backend/.env`
+
+Start by copying the example file:
+
+```powershell
+Copy-Item backend/.env.example backend/.env
+```
+
+### Supabase Variables
+
+| Variable                    | Description                     |
+| --------------------------- | ------------------------------- |
+| `SUPABASE_URL`              | Supabase project URL            |
+| `SUPABASE_ANON_KEY`         | Supabase public/anon key        |
+| `SUPABASE_SERVICE_ROLE_KEY` | Optional privileged backend key |
+
+### LLM Provider Variables
+
+Configure the API credentials required by the providers you intend to use.
+
+The exact variable names should be taken from `backend/.env.example` and the backend configuration.
+
+### Security Guidelines
+
+- Never commit `backend/.env`.
+- Never expose private API keys in frontend source code.
+- Never publish a Supabase service-role key.
+- Use placeholder values in `.env.example`.
+- Keep production credentials in deployment secrets.
+- Rotate credentials immediately if accidentally exposed.
 
 ---
 
-## API reference
+# 24. Installation and Setup
 
-> Data routes that touch FAISS expect header: `X-Chat-Session-Id: <uuid>`.
+Follow these steps to run the project locally.
 
-| Method | Endpoint           | Purpose                                     |
-| ------ | ------------------ | ------------------------------------------- |
-| `GET`  | `/`                | Basic status                                |
-| `GET`  | `/health`          | Healthcheck (Coolify / Docker)              |
-| `GET`  | `/models`          | Model catalog for the selector              |
-| `GET`  | `/pipeline-info`   | Human-readable agent pipeline stages        |
-| `GET`  | `/status`          | Whether this session has a PDF loaded       |
-| `GET`  | `/runtime-summary` | Provider readiness / counters for status UI |
-| `POST` | `/upload`          | Upload PDF and build index                  |
-| `POST` | `/ask`             | Question → JSON answer                      |
-| `POST` | `/ask/stream`      | Question → SSE stream                       |
-| `POST` | `/api/oversight`   | Sentry tunnel                               |
+## Prerequisites
 
-Interactive docs when the API is running: `http://127.0.0.1:8000/docs`
+Install the following:
 
-### Example: ask (JSON)
+| Software    | Requirement                       |
+| ----------- | --------------------------------- |
+| Python      | 3.11 or newer                     |
+| Node.js     | 18 or newer                       |
+| npm         | Compatible with installed Node.js |
+| Git         | Latest stable version             |
+| Code Editor | VS Code recommended               |
+
+You also need API credentials for whichever external LLM providers you want to use.
+
+## Step 1: Clone the Repository
 
 ```bash
-curl -X POST "http://127.0.0.1:8000/ask" \
-  -H "Content-Type: application/json" \
-  -H "X-Chat-Session-Id: 11111111-2222-4333-8444-555555555555" \
-  -d '{"question":"Summarize this PDF","model":"openai/gpt-oss-20b:free","include_sources":true}'
+git clone https://github.com/AgaChintu/RAG-PDF-Chat-Multi-Agent-Pipeline.git
 ```
 
-### Example: SSE mental model
-
-```text
-event: status
-data: {"message":"Retrieving..."}
-
-event: token
-data: {"content":"Hello"}
-
-event: done
-data: {"answer":"Hello world","model_used":"openai/gpt-oss-20b:free"}
-```
-
----
-
-## Environment variables (`.env`) explained
-
-### Do you need a `.env` to open the UI?
-
-- **Frontend alone:** you can open the Vite app without a `.env` for layout browsing.
-- **Real chat:** the **backend** needs at least one LLM provider key (recommended: OpenRouter).
-- **Embeddings:** cloud keys help; if all cloud embeddings fail, the backend can fall back to local `sentence-transformers` (CPU, no key — slower first download).
-
-Never commit real `.env` files. Copy from the examples only.
-
----
-
-### Backend — `backend/.env`
+Navigate to the project:
 
 ```bash
-cd backend
-cp .env.example .env
+cd RAG-PDF-Chat-Multi-Agent-Pipeline
 ```
 
-#### Minimum for real answers
+## Step 2: Backend Setup
 
-```env
-OPENROUTER_API_KEY=sk-or-v1-your_key_here
-OPENROUTER_API_BASE=https://openrouter.ai/api/v1
-```
-
-Get a key: [https://openrouter.ai/keys](https://openrouter.ai/keys)
-
-#### Recommended defaults (already in `.env.example`)
-
-```env
-DEFAULT_MODEL=openai/gpt-oss-20b:free
-DEFAULT_PROVIDER=openrouter
-CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000
-```
-
-If `DEFAULT_MODEL` / `DEFAULT_PROVIDER` are **omitted**, code defaults in `backend/app/config.py` still apply (`openai/gpt-oss-20b:free` + `openrouter`). Coolify env vars **override** those defaults when set.
-
-#### Common backend variables
-
-| Variable                       | Required?            | Purpose                                 |
-| ------------------------------ | -------------------- | --------------------------------------- |
-| `OPENROUTER_API_KEY`           | Yes for primary path | Main LLM + embedding gateway            |
-| `OPENROUTER_API_BASE`          | Recommended          | OpenRouter base URL                     |
-| `DEFAULT_MODEL`                | Optional             | Override default model id               |
-| `DEFAULT_PROVIDER`             | Optional             | Hint / default provider name            |
-| `CORS_ORIGINS`                 | Yes in production    | Comma-separated frontend origins        |
-| `GROQ_API_KEY`                 | Optional             | Groq failover                           |
-| `GOOGLE_API_KEY`               | Optional             | Gemini failover                         |
-| `HF_API_KEY`                   | Optional             | Hugging Face router failover            |
-| `OPENAI_DIRECT_API_KEY`        | Optional             | Paid OpenAI last resort                 |
-| `FAISS_PERSIST_DIR`            | Optional             | Index directory (default `faiss_index`) |
-| `MAX_VECTOR_SESSIONS`          | Optional             | LRU session cap                         |
-| `FAISS_SESSION_MAX_AGE_DAYS`   | Optional             | Startup cleanup age                     |
-| `RATE_LIMIT_UPLOAD_PER_MINUTE` | Optional             | Upload budget per IP                    |
-| `RATE_LIMIT_ASK_PER_MINUTE`    | Optional             | Ask/stream budget per IP                |
-| `SENTRY_DSN`                   | Optional             | Backend Sentry                          |
-| `SENTRY_ENVIRONMENT`           | Optional             | e.g. `production`                       |
-| `DEBUG`                        | Optional             | Extra debug behavior                    |
-
-Legacy aliases still work: `OPENAI_API_KEY` / `OPENAI_API_BASE` → OpenRouter fields.
-
----
-
-### Frontend — `frontend/.env`
-
-```bash
-cd frontend
-cp .env.example .env
-```
-
-#### Local (typical)
-
-```env
-VITE_API_BASE_URL=http://localhost:8000
-```
-
-If unset in **dev**, the app defaults API base to `http://localhost:8000`.
-
-#### Production (Vercel)
-
-| Variable                          | Required?   | Purpose                                          |
-| --------------------------------- | ----------- | ------------------------------------------------ |
-| `VITE_API_BASE_URL`               | **Yes**     | Public HTTPS API URL (no trailing slash)         |
-| `VITE_APP_ENV`                    | Recommended | e.g. `production` (Sentry environment label)     |
-| `VITE_SENTRY_DSN`                 | Optional    | Browser Sentry — empty = Sentry **off**          |
-| `VITE_SENTRY_TRACES_RATE`         | Optional    | e.g. `0.2`                                       |
-| `VITE_FAISS_SESSION_MAX_AGE_DAYS` | Optional    | Keep UI copy aligned with backend retention      |
-| `VITE_DEV_PROXY_TARGET`           | Optional    | When using Vite proxy + `VITE_API_BASE_URL=/api` |
-
-Fork tip: use **your own** Sentry project DSN. Do not commit DSNs into source.
-
----
-
-## How to run locally
-
-### Prerequisites
-
-- Python **3.11+**
-- Node.js **18+** (or current LTS)
-- At least one LLM API key (OpenRouter recommended)
-
----
-
-### 1) Backend
+Navigate to the backend:
 
 ```bash
 cd backend
-python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+```
+
+Create a virtual environment:
+
+```bash
+python -m venv venv
+```
+
+Activate it on Windows PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+On Linux/macOS:
+
+```bash
+source venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
-cp .env.example .env
-# Edit .env → set OPENROUTER_API_KEY
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-- API: `http://127.0.0.1:8000`
-- Swagger: `http://127.0.0.1:8000/docs`
+## Step 3: Configure Environment Variables
 
----
+Create the backend environment file from the example.
 
-### 2) Frontend
+From the project root:
+
+```powershell
+Copy-Item backend/.env.example backend/.env
+```
+
+Open `backend/.env` and configure the required values.
+
+Do not upload this file to GitHub.
+
+## Step 4: Start the Backend
+
+Navigate to the backend directory if you are not already there:
+
+```bash
+cd backend
+```
+
+Start FastAPI:
+
+```bash
+uvicorn app.main:app --reload --port 8000
+```
+
+The backend should be available at:
+
+`http://localhost:8000`
+
+API documentation:
+
+`http://localhost:8000/docs`
+
+## Step 5: Frontend Setup
+
+Open a second terminal.
+
+Navigate to the frontend:
 
 ```bash
 cd frontend
+```
+
+Install dependencies:
+
+```bash
 npm install
-cp .env.example .env   # optional if defaults are fine
+```
+
+Start the development server:
+
+```bash
 npm run dev
 ```
 
-App: `http://localhost:5173`
+Vite will display the local development URL in the terminal.
+
+Open that URL in your browser.
 
 ---
 
-### 3) Learning walkthrough (first hour)
+# 25. Supabase Configuration
 
-1. Open `/chat`.
-2. Upload a short PDF.
-3. Ask: “Summarize this document in 5 bullets.”
-4. Toggle **streaming** and **sources**.
-5. Change model in the selector; watch `/models` and Network.
-6. Refresh the page — history should restore from IndexedDB for that PDF name.
-7. Read `backend/app/agents/` to see pipeline stages.
+Supabase is used for authentication and cloud-backed custom-command functionality.
 
----
+## Step 1: Create a Supabase Project
 
-## How to deploy (Vercel + Coolify VPS)
+Visit:
 
-### Backend (Coolify)
+[https://supabase.com/](https://supabase.com/)
 
-- Dockerfile: `backend/Dockerfile`
-- Base directory: `/backend`
-- Expose port matching Coolify (`PORT=3000` is common in this project’s playbooks)
-- Set `CORS_ORIGINS` to your Vercel origin(s)
-- Set provider keys; set `DEFAULT_MODEL=openai/gpt-oss-20b:free` (or omit to use code default)
-- Persist `FAISS_PERSIST_DIR` on a volume
-- After env edits: **Redeploy** (Restart alone may not apply new env in Coolify)
+Create a new project.
 
-Deeper guides: [`docs/DOCKER_VPS_BACKEND_PLAYBOOK.md`](docs/DOCKER_VPS_BACKEND_PLAYBOOK.md), [`docs/COOLIFY_PUBLIC_BACKEND_GUIDE.md`](docs/COOLIFY_PUBLIC_BACKEND_GUIDE.md).
+## Step 2: Obtain API Credentials
 
----
+Open:
 
-### Frontend (Vercel)
+Supabase Dashboard → Project Settings → API
 
-- Root Directory: `frontend`
-- Framework: Vite
-- Build: `npm run build`
-- Output: `dist`
-- Install: `npm install --legacy-peer-deps` (if peer conflicts)
-- Env: `VITE_API_BASE_URL=https://your-backend-domain`
-- Recommended: `VITE_APP_ENV=production`
+Copy:
 
-Guardrails: [`docs/VERCEL_PRODUCTION_GUARDRAILS.md`](docs/VERCEL_PRODUCTION_GUARDRAILS.md).
+- Project URL.
+- Anon/public key.
+- Service-role key only if the backend configuration requires it.
 
----
+## Step 3: Update Backend Environment Variables
 
-## How to reuse this project in your own apps
+Configure:
 
-### Reuse UI
-
-1. Copy `frontend/src/components/ui` + `lib/utils.ts` (`cn` helper).
-2. Drop in `ChatInput` / `ChatMessage` / `PDFUpload`.
-3. Point `lib/api.ts` at your API base and session header convention.
-
-### Reuse backend patterns
-
-1. Keep **route modules** (`routes/`) separate from **services** and **agents**.
-2. Copy `config.py`’s `AI_PROVIDERS` + `Settings` pattern for env-driven failover.
-3. Reuse IP rate limiting for expensive endpoints.
-4. Reuse session-header isolation when you need multi-tenant demos without auth.
-
-### Reuse the RAG idea elsewhere
-
-```text
-PDF → chunks → embeddings → vector store → retrieve(k) → prompt(LLM) → answer
+```env
+SUPABASE_URL=your_supabase_project_url
+SUPABASE_ANON_KEY=your_supabase_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 ```
 
-Swap FAISS for Pinecone/pgvector later; keep the same pipeline stages.
+Do not put real credentials in GitHub.
+
+## Step 4: Run the SQL Migration
+
+Open the Supabase SQL Editor.
+
+Locate:
+
+`supabase/migrations/001_create_custom_commands.sql`
+
+Copy the migration SQL and execute it in the intended Supabase project.
+
+## Step 5: Restart Backend
+
+Restart FastAPI after changing environment variables.
+
+## Step 6: Verify Integration
+
+Test authentication and custom-command functionality using the configured application.
+
+Ensure the appropriate database permissions and Row Level Security policies are configured before production use.
 
 ---
 
-## Quality checks and scripts
+# 26. Running the Application
 
-### Root
+The project uses two development servers.
+
+### Terminal 1 – Backend
 
 ```bash
-npm run check          # frontend typecheck+lint + backend script
-npm run build          # frontend production build
-npm run build:all      # check then build
+cd backend
 ```
 
-### Frontend
+Activate the virtual environment and run:
+
+```bash
+uvicorn app.main:app --reload --port 8000
+```
+
+### Terminal 2 – Frontend
 
 ```bash
 cd frontend
+npm run dev
+```
+
+### Application Access
+
+| Service           | Address                                |
+| ----------------- | -------------------------------------- |
+| Frontend          | Vite development URL shown in terminal |
+| Backend           | `http://localhost:8000`                |
+| API Documentation | `http://localhost:8000/docs`           |
+| ReDoc             | `http://localhost:8000/redoc`          |
+
+Make sure the frontend API configuration points to the correct backend URL.
+
+---
+
+# 27. Testing and Quality Assurance
+
+The project includes automated tests and frontend verification workflows.
+
+### Backend Tests
+
+Run the backend test suite from the backend directory:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+### Frontend Type Checking
+
+```bash
 npm run typecheck
+```
+
+### Frontend Linting
+
+```bash
 npm run lint
+```
+
+### Production Build
+
+```bash
 npm run build
 ```
 
-### Backend
+### Frontend Node Tests
+
+The project includes tests for command parsing and SSE resilience.
+
+For example:
 
 ```bash
-# from repo root
-npm run check:backend
-# or manually:
-cd backend
-pip install -r requirements.txt -r requirements-dev.txt
-bash ../scripts/check-backend.sh
+node --test --experimental-strip-types tests/command-parser.test.ts
 ```
 
-Included test: `backend/tests/test_chat_stream_sse.py` (SSE token + done flow with fakes).
+Use the test commands and scripts defined in the current `frontend/package.json`.
+
+### Test Coverage Areas
+
+The project includes tests for:
+
+- Custom-command Supabase integration logic.
+- Chat export.
+- Multi-document and DOCX processing.
+- Command parsing.
+- SSE resilience.
+
+### Previously Reported Verification
+
+The development checkpoint reported:
+
+- Backend: 73/73 tests passed.
+- Frontend: Type checking passed.
+- Frontend: Linting passed with zero warnings.
+- Frontend: Production build passed.
+- Frontend Node tests: 12/12 passed in the reported run.
+
+**Testing qualification:** Supabase integration tests used mocked services. A successful mocked test does not independently establish that a real Supabase project, authentication flow, database permissions, or RLS configuration is working.
 
 ---
 
-## Troubleshooting notes
+# 28. Security Considerations
 
-| Symptom                             | Likely fix                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------ |
-| CORS errors in browser              | Add Vercel origin to `CORS_ORIGINS`, redeploy backend                          |
-| Chat works locally, fails on Vercel | Set `VITE_API_BASE_URL` to HTTPS API; redeploy frontend                        |
-| No model / empty answers            | Invalid or missing provider key; check Coolify env                             |
-| Wrong PDF answers after refresh     | Session header changed or FAISS session pruned                                 |
-| Old default model in production     | Coolify still has `DEFAULT_MODEL=openai/gpt-4o-mini` — update + Redeploy       |
-| Sentry noise from localhost         | Expected before harden; client now drops localhost/dev; use env-only DSN       |
-| `/wp-json/...` 404 in logs          | Internet scanners — ignore                                                     |
-| Coolify UI blocked                  | Update Hetzner firewall allowlist for your current public IP (ports 22 / 8000) |
+Security is important because the application handles user documents, external API credentials, and potentially private information.
+
+### API Key Protection
+
+All private LLM credentials should remain on the backend.
+
+### Supabase Security
+
+Use appropriate authentication, database permissions, and Row Level Security policies.
+
+Do not expose the service-role key to browser clients.
+
+### Document Privacy
+
+Uploaded documents should be treated as potentially sensitive user data.
+
+The application should use appropriate access controls and avoid exposing one user's document data to another user.
+
+### Session Isolation
+
+Ensure document retrieval and vector-store access are scoped to the intended user or session.
+
+### Input Validation
+
+Validate uploaded file types, file sizes, request parameters, and user input.
+
+### Production Deployment
+
+Use HTTPS, secure secret management, appropriate CORS configuration, and production-ready error handling.
 
 ---
 
-## Supabase Setup (Custom Slash Commands Cloud Sync)
+# 29. Performance and Optimization
 
-Custom Slash Commands support **Supabase PostgreSQL + Supabase Auth** for permanent, RLS-enforced cloud synchronization across devices, alongside an instant **Guest Mode** when unauthenticated or before Supabase credentials are configured.
+Several architectural choices support application performance.
 
-1. Create a project in [Supabase](https://supabase.com) and enable **Email/Password** under **Authentication → Providers**.
-2. Open the **SQL Editor** in your Supabase Dashboard and execute [`supabase/migrations/001_create_custom_commands.sql`](supabase/migrations/001_create_custom_commands.sql). This creates `public.custom_commands`, constraints, performance indexes, an `updated_at` trigger, and strict owner-only Row Level Security (RLS) policies without altering any existing tables.
-3. Add your project credentials to `backend/.env` (never expose `SUPABASE_SERVICE_ROLE_KEY` to frontend code):
+### 29.1 Chunk-Based Processing
 
-```env
-SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
-SUPABASE_ANON_KEY=your_supabase_anon_key
+Large documents are divided into smaller units instead of sending complete documents to an LLM.
+
+### 29.2 Vector Retrieval
+
+Semantic search retrieves relevant information rather than repeatedly processing every document.
+
+### 29.3 Context Optimization
+
+The context optimizer prepares focused information for the answer-generation stage.
+
+### 29.4 SSE Streaming
+
+Streaming allows users to receive responses progressively.
+
+### 29.5 Modular Architecture
+
+Independent services make the application easier to maintain and extend.
+
+### 29.6 Configurable Models
+
+Multiple provider options offer flexibility when choosing inference services.
+
+---
+
+# 30. Current Limitations
+
+The project is actively evolving. Some architectural capabilities have important limitations.
+
+1. **Local Chat Persistence:** Chat history is currently stored in IndexedDB and does not automatically synchronize between devices.
+2. **Supabase Verification:** Real cloud authentication and database behaviour must be tested against the configured Supabase project.
+3. **Document Extraction:** PDF and DOCX extraction quality depends on the source document. Scanned PDFs may require OCR support.
+4. **Vector Store:** FAISS is used for vector retrieval; production multi-user deployments require carefully managed session isolation and persistence.
+5. **LLM Availability:** External model availability depends on provider access, quotas, credentials, and service health.
+6. **Hallucination:** Multi-agent validation can reduce unsupported answers but cannot guarantee that every generated statement is correct.
+7. **Cross-Device Chat Sync:** A separate cloud chat-history synchronization implementation is required.
+8. **Document Storage:** Persistent cloud storage of uploaded documents depends on the configured storage implementation.
+
+---
+
+# 31. Future Enhancements
+
+Potential future improvements include:
+
+### AI and RAG
+
+- Advanced hybrid retrieval.
+- Reranking models.
+- Better query rewriting.
+- Improved document understanding.
+- OCR for scanned PDFs.
+- Table and image extraction.
+- More advanced citation verification.
+- Improved hallucination evaluation.
+- Retrieval-quality benchmarking.
+
+### Multi-Agent System
+
+- More specialized agents.
+- Improved agent coordination.
+- Parallel retrieval.
+- Advanced validation.
+- Agent-level performance monitoring.
+
+### User and Cloud Features
+
+- Cloud-based chat history.
+- Cross-device synchronization.
+- User-specific document collections.
+- Cloud document storage.
+- Conversation backup and restoration.
+- Role-based access control.
+
+### Document Intelligence
+
+- Excel document support.
+- PowerPoint support.
+- Better table extraction.
+- Document comparison.
+- Advanced report generation.
+
+### Product Improvements
+
+- Team collaboration.
+- Document sharing.
+- Advanced analytics dashboard.
+- Improved export customization.
+- More configurable slash commands.
+
+---
+
+# 32. Troubleshooting
+
+## Problem 1: Backend Does Not Start
+
+Check whether the virtual environment is activated.
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
 ```
 
-4. Restart the FastAPI backend and sign in via **Manage Commands → Cloud Sync** (or continue using Guest Mode locally).
+Check that the required environment variables are configured.
+
+## Problem 2: Frontend Cannot Connect to Backend
+
+Verify:
+
+- Backend is running.
+- API base URL is correct.
+- CORS configuration allows the frontend origin.
+- Required API routes are available.
+
+## Problem 3: LLM Request Fails
+
+Check:
+
+- API key validity.
+- Provider configuration.
+- Model availability.
+- API quota.
+- Provider service status.
+- Request format.
+
+## Problem 4: Document Upload Fails
+
+Check:
+
+- Supported file extension.
+- File size.
+- Backend logs.
+- Document processing dependencies.
+- File validation rules.
+
+## Problem 5: No Relevant Context Is Retrieved
+
+Check:
+
+- Document ingestion completed.
+- Text extraction succeeded.
+- Embeddings were generated.
+- FAISS index contains the expected vectors.
+- Session/document association is correct.
+
+## Problem 6: Supabase Integration Fails
+
+Check:
+
+- Project URL.
+- Anon key.
+- Service-role configuration, if used.
+- Database migration.
+- Database permissions.
+- Row Level Security policies.
+- Backend logs.
+
+## Problem 7: Chat History Is Missing
+
+Check whether the same browser profile is being used.
+
+Clearing browser site data can remove IndexedDB records.
+
+Remember that local chat history does not automatically synchronize between devices.
 
 ---
 
-## Related documentation
+# 33. Contributing
 
-| Doc                                                                            | Topic                                   |
-| ------------------------------------------------------------------------------ | --------------------------------------- |
-| [`docs/PROJECT_WALKTHROUGH.md`](docs/PROJECT_WALKTHROUGH.md)                   | Short agent/dev map                     |
-| [`docs/LLM_MODEL_SELECTION.md`](docs/LLM_MODEL_SELECTION.md)                   | Free-tier providers + failover strategy |
-| [`docs/DOCKER_VPS_BACKEND_PLAYBOOK.md`](docs/DOCKER_VPS_BACKEND_PLAYBOOK.md)   | Docker / VPS ops                        |
-| [`docs/VERCEL_PRODUCTION_GUARDRAILS.md`](docs/VERCEL_PRODUCTION_GUARDRAILS.md) | Frontend deploy tips                    |
-| [`SECURITY.md`](SECURITY.md)                                                   | Vulnerability reporting                 |
-| [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGENTS.md)                            | Agent workflow                          |
+Contributions, suggestions, and improvements are welcome.
 
----
-
-## Security
-
-- Report vulnerabilities privately: **<contact@arnobmahmud.com>** (details in [SECURITY.md](SECURITY.md)).
-- Do not publish API keys, Coolify secrets, or real DSNs in issues/PRs.
-- This demo uses **anonymous** sessions — not enterprise auth. Treat public demos accordingly.
-
----
-
-## Contributing
+### Contribution Workflow
 
 1. Fork the repository.
-2. Create a focused feature branch.
-3. Run `npm run check` (and backend checks) before opening a PR.
-4. Describe scope, risks, and how you tested.
+2. Create a new branch.
+3. Implement your changes.
+4. Run relevant tests.
+5. Commit your changes.
+6. Push your branch.
+7. Open a Pull Request.
+
+Example:
+
+```bash
+git checkout -b feature/new-feature
+```
+
+After making changes:
+
+```bash
+git add .
+git commit -m "feat: add new feature"
+git push origin feature/new-feature
+```
+
+Please maintain the existing modular architecture and avoid committing credentials, environment files, or private user data.
 
 ---
 
-## License
+# 34. License
 
-This project is licensed under the [MIT License](https://opensource.org/licenses/MIT). Feel free to use, modify, and distribute the code as per the terms of the license.
+A license should be added to the repository before specifying redistribution permissions.
 
-## Happy Coding! 🎉
+Until a license is included, do not assume that the project is open for unrestricted reuse or redistribution.
 
-This is an **open-source project** - feel free to use, enhance, and extend this project further!
+---
 
-If you have any questions or want to share your work, reach out via GitHub or my portfolio at [https://www.arnobmahmud.com](https://www.arnobmahmud.com).
+# 35. Acknowledgements
 
-**Enjoy building and learning!** 🚀
+This project brings together multiple open-source technologies, AI frameworks, language models, and developer tools.
 
-Thank you! 😊
+Special acknowledgement to the developers and communities behind:
+
+- Python
+- FastAPI
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- FAISS
+- Sentence Transformers
+- Supabase
+- Hugging Face
+- OpenRouter
+- Groq
+- Google Gemini
+- OpenAI
+
+---
+
+# Final Note
+
+RAG-PDF-Chat-Multi-Agent-Pipeline is an evolving full-stack AI project focused on making document intelligence more accessible through Retrieval-Augmented Generation, semantic search, multi-agent orchestration, and conversational AI.
+
+The project demonstrates how document processing, vector databases, language models, and specialized AI agents can work together to build a practical document question-answering application.
+
+**Built with Python, React, FastAPI, RAG, Multi-Agent AI, FAISS, and modern LLM technologies.**
+
+---
+
+\<p align="center">
+&#x20; \<strong>RAG-PDF-Chat-Multi-Agent-Pipeline\</strong>
+&#x20; \<br/>
+&#x20; \<em>Transforming Documents into Interactive Knowledge.\</em>
+\</p>
